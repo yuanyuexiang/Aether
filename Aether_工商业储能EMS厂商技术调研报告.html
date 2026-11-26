@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工商业储能 EMS 厂商技术调研 · Aether</title>
+<style>
+:root{color-scheme:light;--ink:#172c38;--muted:#4b6572;--line:#d8e4e8;--navy:#113244;--teal:#17655b;--paper:#fff;--outside:#edf3f6;--font:system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Micro Hei",sans-serif}
+*{box-sizing:border-box}
+html{background:var(--outside);scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16px/1.8 var(--font);overflow-wrap:anywhere}
+a{color:var(--teal);text-underline-offset:.2em}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #35ab98;outline-offset:2px}
+.top{background:var(--navy);color:white;padding:.8rem max(1.2rem,calc((100vw - 1280px)/2));display:flex;gap:1rem;justify-content:space-between;align-items:center}
+.top strong{font-size:1.12rem;letter-spacing:.03em}
+.top button{font:inherit;font-size:.88rem;border:1px solid #6b8a9b;border-radius:.45rem;background:transparent;color:white;padding:.3rem .8rem;cursor:pointer}
+.layout{max-width:1320px;margin:auto;display:grid;grid-template-columns:17rem minmax(0,1fr);gap:1.5rem;padding:1.5rem 1.25rem 3rem}
+nav{position:sticky;top:1.25rem;align-self:start;max-height:calc(100vh - 2.5rem);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:.7rem;padding:.9rem}
+nav summary{cursor:pointer;font-weight:720;color:var(--navy)}
+nav ul{list-style:none;padding-left:.5rem;margin:.5rem 0 0}
+nav li{line-height:1.45;margin:.26rem 0}
+nav a{display:block;padding:.26rem .45rem;color:#335767;text-decoration:none;font-size:.88rem;border-radius:.3rem}
+nav a:hover,nav a:focus-visible{background:#e8f3f1;color:#154e46}
+article{background:var(--paper);border:1px solid var(--line);border-radius:.75rem;padding:clamp(1.2rem,4vw,3.2rem);min-width:0}
+header.doc{border-bottom:1px solid var(--line);padding-bottom:1.55rem;margin-bottom:1.75rem}
+header.doc h1{font-size:clamp(1.75rem,3.1vw,2.6rem);color:var(--navy);line-height:1.24;margin:0 0 .7rem;letter-spacing:.01em}
+.customer{font-size:1.06rem;margin:.3rem 0;color:var(--teal);font-weight:650}
+.version{margin:0;color:var(--muted)}
+article h2{font-size:1.55rem;line-height:1.42;color:var(--navy);border-bottom:1px solid var(--line);padding-bottom:.45rem;margin:2.4rem 0 .9rem;scroll-margin-top:1rem}
+article h2:first-of-type{margin-top:0}
+article h3{font-size:1.13rem;color:var(--teal);line-height:1.5;margin:1.5rem 0 .45rem;scroll-margin-top:1rem}
+article p{margin:.55rem 0 .95rem}
+table{width:100%;border-collapse:collapse;margin:1rem 0 1.2rem;font-size:.95rem;line-height:1.67}
+td,th{padding:.68rem .8rem;border:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#dfedf0;color:var(--navy)}
+tbody tr:nth-child(even){background:#f5f9fb}
+td p,th p{margin:0}
+figure{margin:1rem auto;text-align:center}
+article img{display:block;width:min(100%,22rem)!important;height:auto!important;margin:.8rem auto}
+figcaption{color:var(--muted);font-size:.9rem}
+section [id]:target,h2:target,h3:target{border-bottom-color:#36aa99}
+@media(max-width:780px){.layout{display:block;padding:.85rem .65rem 1.5rem}nav{position:static;max-height:none;margin-bottom:.85rem}nav ul{columns:2;column-gap:.6rem}nav li{break-inside:avoid}article h2{font-size:1.3rem}td,th{padding:.45rem}table{font-size:.88rem}}
+@media(max-width:410px){nav ul{columns:1}}
+@media print{@page{size:A4;margin:15mm}.top,nav{display:none}.layout{display:block;padding:0}html,article{background:white}article{border:0;padding:0}body{font-size:10.5pt;line-height:1.55}header.doc h1{font-size:23pt}article h2{font-size:16pt;margin-top:1.4rem}article h2,article h3{break-after:avoid}tr,figure{break-inside:avoid}thead{display:table-header-group}a{color:inherit}article img{width:48mm!important}table{font-size:9.5pt}}
+article table{table-layout:fixed}article table th:first-child{width:23%}article table th:nth-child(2){width:40%}article table:first-of-type th:first-child{width:14%}article table:first-of-type th:nth-child(2){width:32%}article table:nth-of-type(2) th:first-child{width:24%}article table:nth-of-type(2) th:nth-child(2){width:42%}article h2#结论与优先级+p{padding:1rem 1.15rem;border-left:4px solid #238b78;background:#edf7f5}article a[href^="#s"]{font-size:.82em;white-space:nowrap}article ol{padding-left:1.55rem}article ol li{margin-bottom:.65rem}article ol span[id]{scroll-margin-top:1rem}article ol span:target+*{background:#edf7f5}@media print{tr{break-inside:avoid}tbody{break-inside:auto}td,th{padding:.5rem .62rem}}
+</style>
+</head>
+<body>
+<div class="top"><strong>Aether · 研发资料</strong><button type="button" onclick="window.print()">打印 / 保存 PDF</button></div>
+<div class="layout">
+<nav aria-label="章节目录"><details open><summary>章节目录</summary><ul>
+<li><a href="#结论与优先级" id="toc-结论与优先级">结论与优先级</a></li>
+<li><a href="#厂商方案对照" id="toc-厂商方案对照">厂商方案对照</a></li>
+<li><a href="#借鉴一从设备接入到站点投运" id="toc-借鉴一从设备接入到站点投运">借鉴一：从设备接入到站点投运</a></li>
+<li><a href="#借鉴二把控制权和策略退出做成有反馈的状态" id="toc-借鉴二把控制权和策略退出做成有反馈的状态">借鉴二：把控制权和策略退出做成有反馈的状态</a></li>
+<li><a href="#借鉴三把发布决策和运维串起来" id="toc-借鉴三把发布决策和运维串起来">借鉴三：把发布、决策和运维串起来</a></li>
+<li><a href="#落地计划与验收" id="toc-落地计划与验收">落地计划与验收</a></li>
+<li><a href="#资料与出处" id="toc-资料与出处">资料与出处</a></li>
+</ul></details></nav>
+<article aria-label="技术方案正文">
+<header class="doc"><h1>工商业储能 EMS 厂商技术调研</h1><p class="version">Aether 内部研发参考 · 2026 年 11 月 26 日</p></header>
+<h2 id="结论与优先级">结论与优先级</h2>
+<p><strong>保留 FCU2601 边缘自治、远程集中 Web 和 MQTT/TLS 架构。</strong> 最值得补强的是投运前判断功能能否使用、运行时判断谁在控制、异常时明确如何退出，以及事后查清实际发生了什么。现行方案已有站点快照、目标和约束分离、EMS 生效回执与断网补传，下一步可将这些设计细化为可验收的工程能力。</p>
+<table>
+
+<thead>
+<tr>
+<th style="text-align: left;">顺序</th>
+<th style="text-align: left;">借鉴项</th>
+<th style="text-align: left;">对 Aether 的价值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">首期</td>
+<td style="text-align: left;">站点能力检查与投运向导</td>
+<td style="text-align: left;">在启用控制前发现 PCC 表位、功率方向、测点质量、固件或写入权限不满足的情况。</td>
+</tr>
+<tr>
+<td style="text-align: left;">首期</td>
+<td style="text-align: left;">控制权、退出动作与分故障降级</td>
+<td style="text-align: left;">明确自动、人工及获准的远程目标之间如何交接，分别处理外网中断、PCC 失效、BMS 许可失效和 PCS 失联。</td>
+</tr>
+<tr>
+<td style="text-align: left;">首期</td>
+<td style="text-align: left;">策略发布与实际执行的证据</td>
+<td style="text-align: left;">从客户需求、配置版本、仲裁原因一路追到设备回读；让一线运维人员直接定位未生效原因。</td>
+</tr>
+<tr>
+<td style="text-align: left;">首期</td>
+<td style="text-align: left;">回放与故障注入验收</td>
+<td style="text-align: left;">在开放实机写入前，用两个站点的独立模板和数据检验策略与故障恢复。</td>
+</tr>
+<tr>
+<td style="text-align: left;">后续评估</td>
+<td style="text-align: left;">需量、变压器容量管理、跨站优化</td>
+<td style="text-align: left;">按业务需求、可用表位、合同计量口径和现场许可逐项确认。</td>
+</tr>
+</tbody>
+</table>
+<p>调研覆盖阳光电源、固德威、华为、SolarEdge、Tesla、Victron 六家厂商，以及 FENECON 所用的 OpenEMS 开源底座。依据以厂商官方手册与技术文档为主。公开资料能验证产品功能、配置入口及部分行为；内部算法、量产部署、控制时延和第三方设备兼容性仍需实测或厂商确认。本报告为桌面调研。</p>
+<h2 id="厂商方案对照">厂商方案对照</h2>
+<table>
+
+<thead>
+<tr>
+<th style="text-align: left;">产品及适用范围</th>
+<th style="text-align: left;">查到的公开机制</th>
+<th style="text-align: left;">Aether 可借鉴点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>阳光电源 EMS300CP / iSolarCloud</strong>，工商业储能控制器及远程运维平台</td>
+<td style="text-align: left;">欧洲版 EMS300CP 手册的远程定值模式区分本地优先和上级调度优先，并可区分并网点和储能为控制对象。iSolarCloud 运维手册在特定策略场景记录了退投时保留原功率或下发零功率的选项。<a href="#s1">[1]</a> <a href="#s2">[2]</a></td>
+<td style="text-align: left;">将目标来源、受控对象和退出动作写入策略契约，在平台展示当前控制权。目标优先级在硬约束内生效。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>固德威 SEC3000C</strong>，工商业光储控制器</td>
+<td style="text-align: left;">向导串起设备组网、运行模式、SOC、削峰、并网功率限制和通信异常保护。通信异常设置区分逆变器、储能和电表；并网限功率可按总功率或分相配置。<a href="#s3">[3]</a></td>
+<td style="text-align: left;">将设备能力和故障降级矩阵纳入投运流程。总功率或分相按现场要求确认，储能放电防逆流单独建模。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>华为 SmartLogger3000</strong>，光储站点采集与功率调度设备</td>
+<td style="text-align: left;">手册描述第三方通过 Modbus TCP 或 IEC 104 接入调度，并列出通信超时相关的停机、限功率或恢复配置。特定远程出力控制场景分别显示请求百分比与实际下发百分比。<a href="#s4">[4]</a></td>
+<td style="text-align: left;">把远程目标的有效期、退出及恢复动作显式化，分别呈现请求、仲裁后下发值和实测。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SolarEdge ONE for C&amp;I</strong>，工商业控制器及云端站点管理</td>
+<td style="text-align: left;">公开文档展示站端控制器、云平台与现场设备的分层。Site Admin 的电网控制功能在本地控制器和进出口计量表安装后出现。<a href="#s5">[5]</a> <a href="#s6">[6]</a></td>
+<td style="text-align: left;">按能力开放功能。具备可读遥测的站点先监控；满足有效表位、固件和写权限后再开放控制。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Tesla Powerhub</strong>，分布式能源资产监控与运营平台</td>
+<td style="text-align: left;">官方产品资料将运营监控与 Microgrid Controller 及预测、优化产品分列。住宅版公开界面手册展示设备层级、诊断、历史曲线、活跃告警和服务工单。住宅版资料用于观察交互组织。<a href="#s7">[7]</a> <a href="#s8">[8]</a></td>
+<td style="text-align: left;">将诊断、设备树、告警时间线和相关趋势汇入站点详情，让运维从站点异常下钻到设备和测点。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Victron ESS / GX</strong>，以 VE.Bus 设备为主的储能系统</td>
+<td style="text-align: left;">手册区分自用、保持电量及外部控制，说明外置电表和最低 SOC 对控制的影响。部分模式允许电网补电，配套设备条件见手册。<a href="#s12">[12]</a></td>
+<td style="text-align: left;">采用按站点设定的模式和计量前置检查。江苏鸿博须验证各模式都遵守禁止市电充电，尤其是定时、低 SOC 恢复和人工请求。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>FENECON / OpenEMS</strong>，商用产品采用的开源底座</td>
+<td style="text-align: left;">官方说明区分 Edge、后台与 UI；现场数据进入 Channel，每轮计算更新一次 Process Image。Scheduler 管理 Controller 顺序，Channel 规定类型、单位、访问模式并要求处理缺值。<a href="#s9">[9]</a> <a href="#s10">[10]</a> <a href="#s11">[11]</a></td>
+<td style="text-align: left;">用 Go 实现固定周期快照、测点元数据和缺值处理，写前复核关键许可，处理采集与控制的时序差。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="借鉴一从设备接入到站点投运">借鉴一：从设备接入到站点投运</h2>
+<p>SolarEdge 将控制入口与控制器和进出口电表的安装关联；固德威把组网、工作模式、出力限制和通信异常保护放在调试向导中。这两份手册提供了可参考的投运顺序。<a href="#s3">[3]</a> <a href="#s6">[6]</a></p>
+<p>给每个站点保存一份可核验的能力清单。策略页面分别判断<strong>可试算、可发布、现场可执行</strong>。试算可使用模拟数据；发布前验证实例契约；实机写入还需通过现场授权及实时检查。拟采用“只读采集 → 核对表位与方向 → 仿真试算 → 授权写入 → 回读验收”作为开通流程。</p>
+<table>
+
+<thead>
+<tr>
+<th style="text-align: left;">检查项</th>
+<th style="text-align: left;">平台与边缘应保存</th>
+<th style="text-align: left;">验收方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">PCC 与 PCS 对应</td>
+<td style="text-align: left;">站点、表位、CT 变比、进出方向及数据来源</td>
+<td style="text-align: left;">用已知进口和出口工况核对工程值；表位未签认时保持只读。</td>
+</tr>
+<tr>
+<td style="text-align: left;">设备写入能力</td>
+<td style="text-align: left;">型号、固件、可写动作、允许范围和确认方式</td>
+<td style="text-align: left;">模板不匹配时拒绝相关策略发布；复核恩玖 PCS 功率写点在实机固件上的适用性。</td>
+</tr>
+<tr>
+<td style="text-align: left;">快照质量</td>
+<td style="text-align: left;">样本时间、质量、最大陈旧时间与跨设备时间差</td>
+<td style="text-align: left;">演示 EMS 在线、PCC 读数失效的场景；平台明确指出失效测点与受影响策略。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="借鉴二把控制权和策略退出做成有反馈的状态">借鉴二：把控制权和策略退出做成有反馈的状态</h2>
+<p>阳光电源公开了本地与上级目标间的优先选项，华为公开了北向调度超时及恢复配置。两家产品给出的参数适用于各自设备及运行场景。<a href="#s1">[1]</a> <a href="#s2">[2]</a> <a href="#s4">[4]</a></p>
+<p>Aether 给目标携带来源、优先级、有效期与受控对象。平台显示目标来自自动策略、计划或授权人工操作，以及哪条约束限制了它。BMS、PCS、SOC、防逆流与联锁对各来源共同生效。策略退出产生明确事件，并按站点签认的动作交接和回读。</p>
+<table>
+
+<thead>
+<tr>
+<th style="text-align: left;">场景</th>
+<th style="text-align: left;">建议的处理逻辑</th>
+<th style="text-align: left;">现场验收证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">外网或远程平台不可用</td>
+<td style="text-align: left;">工控机继续执行本地有效配置。平台保留最后上报时间，标记数据陈旧。</td>
+<td style="text-align: left;">对照断网期间的本地决策、重连补传及版本对账。</td>
+</tr>
+<tr>
+<td style="text-align: left;">PCC 失效或 BMS 许可陈旧</td>
+<td style="text-align: left;">按各自依赖关系拦截普通目标，进入批准的降级；数据恢复后核验稳定性与许可。</td>
+<td style="text-align: left;">故障注入记录，含拦截原因、时间和受影响策略。</td>
+</tr>
+<tr>
+<td style="text-align: left;">PCS 失联或命令超时</td>
+<td style="text-align: left;">记录通信中断或结果未知。恢复写入前先读实际设备状态；硬件失联动作依厂商能力和站点签认。</td>
+<td style="text-align: left;">模拟请求已写入而响应丢失，验证系统先回读再决定后续动作。</td>
+</tr>
+<tr>
+<td style="text-align: left;">策略退出或人工授权到期</td>
+<td style="text-align: left;">释放对应目标来源，按批准的方式交接，重新计算依然适用的约束。</td>
+<td style="text-align: left;">对照退出前、交接后和恢复时的目标与实测，确认无历史目标重发。</td>
+</tr>
+</tbody>
+</table>
+<p>以现有算例为例，同一有效快照下，计划请求放电 60 kW，站点上限 44 kW，BMS 上限 30 kW，最终目标最多 30 kW。若变成无光伏余电的快照，计划或人工充电请求也受站点限制，允许充电量为 0 kW。客户要求、设备手册和试点实测共同决定降级动作及现场参数。</p>
+<h2 id="借鉴三把发布决策和运维串起来">借鉴三：把发布、决策和运维串起来</h2>
+<p>SolarEdge 将站点访问与控制配置放在 Site Admin；Tesla 的公开界面手册将设备、诊断、曲线和告警并列展示。OpenEMS 的每周期快照及缺值处理提供了边缘侧的工程参考。<a href="#s6">[6]</a> <a href="#s8">[8]</a> <a href="#s10">[10]</a> <a href="#s11">[11]</a></p>
+<p>沿用现有配置下发与回执设计，增加统一关联链：<strong>客户需求 → 发布版本 → EMS 实际生效版本 → 快照 → 决策 → 指令 → 设备回读</strong>。平台以工程值和单位展示每一步，附上时间、质量、触发规则和限制来源。</p>
+<table>
+
+<thead>
+<tr>
+<th style="text-align: left;">工作台</th>
+<th style="text-align: left;">应呈现的证据</th>
+<th style="text-align: left;">首期实现重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">策略发布</td>
+<td style="text-align: left;">参数差异、站点、校验结果、操作者、期望版本与实际版本</td>
+<td style="text-align: left;">保留草稿、已下发、已生效、已拒绝及待确认。EMS 的应用回执更新生效状态。</td>
+</tr>
+<tr>
+<td style="text-align: left;">决策详情</td>
+<td style="text-align: left;">原始目标、各约束、允许区间、最终目标及设备实测</td>
+<td style="text-align: left;">优先完整记录发生写入、拦截或状态变化的决策，常态记录按容量配置。</td>
+</tr>
+<tr>
+<td style="text-align: left;">站点诊断</td>
+<td style="text-align: left;">最后心跳、最后有效测点、版本差异、待补传数及近期告警</td>
+<td style="text-align: left;">网关在线、设备通信、测点有效性分别呈现；从告警下钻设备、测点和趋势。</td>
+</tr>
+<tr>
+<td style="text-align: left;">权限审计</td>
+<td style="text-align: left;">站点归属、角色、审批、发布与授权操作</td>
+<td style="text-align: left;">验证用户按授权站点访问。跨站请求被拒绝并有记录。</td>
+</tr>
+</tbody>
+</table>
+<p>发布验收可用两次变更完成。先发布有效 R02，看到“已下发”，收到 EMS 应用回执后显示“已生效”。重复投递同一请求，版本仅切换一次。再提交引用无效测点的 R03，平台显示“已拒绝”及原因，设备继续用 R02。断网重连后核对生效版本、待确认结果与补传记录。</p>
+<h2 id="落地计划与验收">落地计划与验收</h2>
+<table>
+
+<thead>
+<tr>
+<th style="text-align: left;">研发阶段</th>
+<th style="text-align: left;">新增或细化内容</th>
+<th style="text-align: left;">可交付证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">第一批 · 站点接入与台架闭环</td>
+<td style="text-align: left;">设备模板与站点能力校验、快照质量、约束仲裁和写前复核。</td>
+<td style="text-align: left;">签认点表、只读联调结果、逐轮决策及设备回读。</td>
+</tr>
+<tr>
+<td style="text-align: left;">第二批 · 策略与故障注入</td>
+<td style="text-align: left;">控制来源切换、投退、人工权限到期、测点失效、掉电和恢复。覆盖无余电、负荷突降和 BMS 限额缩小。</td>
+<td style="text-align: left;">输入、输出、链路时延、保护和回执的测试记录。</td>
+</tr>
+<tr>
+<td style="text-align: left;">第三批 · 集中平台</td>
+<td style="text-align: left;">投运状态、版本对账、告警诊断、数据补传和权限审计。</td>
+<td style="text-align: left;">两站分别验证接入、切换、隔离、离线、补传及备份恢复。</td>
+</tr>
+<tr>
+<td style="text-align: left;">后续 · 新策略类型</td>
+<td style="text-align: left;">先明确目标、测点、设备权限和验收，再决定复用参数或研发新算法。</td>
+<td style="text-align: left;">新实例、试算或历史回放对比、客户确认的投运参数。</td>
+</tr>
+</tbody>
+</table>
+<p><strong>现场待确认。</strong> PCC 表位和功率方向、允许外送范围、总量或分相验收口径、允许瞬态、各故障的降级动作、人工接管权限。控制时延按采样、计算、下发和响应分项采证，使用设备能力、站点试验和客户签认的阈值。工控机负载和历史数据保留量同样按实测确认。</p>
+<h2 id="资料与出处">资料与出处</h2>
+<ol type="1">
+<li><span id="s1"></span> 阳光电源《EMS300CP (Europe) User Manual》Ver22，§8.1.5 远程定值及控制优先级。 <a href="https://info-support.sungrowpower.com/product-materials/1eb2c01e-b5dc-4649-b06d-c97c65a4b158.pdf">官方手册</a></li>
+<li><span id="s2"></span> 阳光电源《iSolarCloud O&amp;M User Manual》Ver26，策略退出和防逆流相关条目。 <a href="https://info-support.sungrowpower.com/product-materials/8cc7a6f7-36ff-4489-b9af-15546dc42ca2.pdf">官方手册</a></li>
+<li><span id="s3"></span> 固德威《SEC3000C User Manual》，调试向导、并网限功率、削峰及通信异常保护。 <a href="https://gr.goodwe.com/Ftp/EN/Downloads/User%20Manual/GW_SEC3000C_User-Manual-EN.pdf">官方手册</a></li>
+<li><span id="s4"></span> 华为《SmartLogger3000 User Manual》Issue 37，有功功率控制与远程通信调度。 <a href="https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100108365">官方手册</a></li>
+<li><span id="s5"></span> SolarEdge《ONE Controller for C&amp;I User Guide》v1.0，Overview / System Architecture。 <a href="https://knowledge-center.solaredge.com/sites/kc/files/101254-SolarEdge_ONE_Controller_for_Commercial_and_Industrial_Solutions-pdf-en.pdf">官方手册</a></li>
+<li><span id="s6"></span> SolarEdge《Site Admin in SolarEdge ONE for C&amp;I User Guide》v1.1，Site Access、Remote Settings、Grid Control。 <a href="https://knowledge-center.solaredge.com/sites/kc/files/se-site-admin-in-solaredge-one-for-c%26i-user-guide.pdf">官方手册</a></li>
+<li><span id="s7"></span> Tesla Energy Software，Powerhub、Microgrid Controller 和优化产品定位。 <a href="https://www.tesla.com/support/energy/tesla-software/">官方产品资料</a></li>
+<li><span id="s8"></span> Tesla《Powerhub User Interface》住宅版，设备、诊断、历史、告警和服务入口。 <a href="https://energylibrary.tesla.com/docs/Public/More/Powerhub/Residential/UserManual/en-us/GUID-F89A201C-1EE9-44F9-BDF2-4F9745149685.html">官方界面手册</a></li>
+<li><span id="s9"></span> OpenEMS Introduction，Edge / Backend / UI 分工及 FENECON 来源。 <a href="https://openems.github.io/openems.io/openems/latest/introduction.html">官方文档</a></li>
+<li><span id="s10"></span> OpenEMS Core Concepts，Component、Channel、Controller 和 Scheduler。 <a href="https://openems.github.io/openems.io/openems/latest/coreconcepts.html">官方文档</a></li>
+<li><span id="s11"></span> OpenEMS Edge Architecture，Process Image 与设备采集周期。 <a href="https://openems.github.io/openems.io/openems/latest/edge/architecture.html">官方文档</a></li>
+<li><span id="s12"></span> Victron《ESS Design and Installation Manual — VE.Bus》，模式、PCC 计量、低 SOC 和削峰。 <a href="https://www.victronenergy.com/upload/documents/Energy_Storage_System/6292-ESS_Design_and_Installation_Manual_-_VE_Bus-pdf-en.pdf">官方手册</a></li>
+</ol>
+</article>
+</div>
+<script>if (matchMedia("(max-width: 780px)").matches) document.querySelector("nav details").open = false;</script>
+</body>
+</html>
