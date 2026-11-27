@@ -1,0 +1,80 @@
+<div id="aether-strategy-lesson">
+  <style>
+    #aether-strategy-lesson{display:grid;gap:var(--font-size-base)}
+    #aether-strategy-lesson .lesson-copy{margin-top:calc(.35 * var(--font-size-base))}
+    #aether-strategy-lesson .lesson-values{display:grid;gap:calc(.55 * var(--font-size-base));margin:0;padding:0;list-style:none}
+    #aether-strategy-lesson .lesson-values li{display:flex;justify-content:space-between;gap:var(--font-size-base);align-items:baseline;padding-block:calc(.32 * var(--font-size-base));border-bottom:1px solid var(--border)}
+    #aether-strategy-lesson .lesson-values li:last-child{border-bottom:0}
+    #aether-strategy-lesson .lesson-values data{white-space:nowrap}
+    #aether-strategy-lesson .lesson-values .lesson-focus{font-weight:500}
+  </style>
+  <div class="viz-controls">
+    <button class="btn" id="aether-lesson-prev" type="button" disabled>上一步</button>
+    <button class="btn btn-primary" id="aether-lesson-next" type="button">下一步</button>
+    <span id="aether-lesson-count" class="text-muted">1 / 4</span>
+  </div>
+  <section aria-live="polite" aria-labelledby="aether-lesson-heading">
+    <h2 id="aether-lesson-heading">读取现场状态</h2>
+    <ul id="aether-lesson-values" class="lesson-values">
+      <li><span>电网电表 · 市电进口</span><data class="tabular-nums">12 kW</data></li>
+      <li><span>PCS · 储能正在放电</span><data class="tabular-nums">36 kW</data></li>
+      <li><span>BMS · 当前允许放电</span><data class="tabular-nums">最多 30 kW</data></li>
+    </ul>
+    <p id="aether-lesson-note" class="lesson-copy text-muted">EMS 把本轮有效读数整理成一份站点快照。</p>
+  </section>
+  <script>
+    (() => {
+      const root = document.getElementById('aether-strategy-lesson');
+      const previous = root.querySelector('#aether-lesson-prev');
+      const next = root.querySelector('#aether-lesson-next');
+      const counter = root.querySelector('#aether-lesson-count');
+      const heading = root.querySelector('#aether-lesson-heading');
+      const values = root.querySelector('#aether-lesson-values');
+      const note = root.querySelector('#aether-lesson-note');
+      const steps = [
+        {
+          title:'读取现场状态',
+          rows:[['电网电表 · 市电进口','12 kW'],['PCS · 储能正在放电','36 kW'],['BMS · 当前允许放电','最多 30 kW']],
+          note:'EMS 把本轮有效读数整理成一份站点快照。'
+        },
+        {
+          title:'确定请求和允许范围',
+          rows:[['值班员请求放电','60 kW'],['站点允许放电','最多 44 kW'],['BMS 允许放电','最多 30 kW']],
+          note:'电表显示市电补了 12 kW，储能补了 36 kW；保留 4 kW 市电进口后，站点最多允许放 44 kW。'
+        },
+        {
+          title:'决定本轮能下发多少',
+          rows:[['请求目标','60 kW'],['通过约束后的目标','30 kW'],['当前限制来源','BMS 放电许可']],
+          note:'EMS 下发前复核模式、数据质量和设备许可。'
+        },
+        {
+          title:'读取设备实际结果',
+          rows:[['下发给 PCS 的目标','30 kW'],['PCS 模拟实测','30 kW'],['操作结果','回读确认']],
+          note:'EMS 按约定的时间窗和容差核对实测值，并保存决策和执行记录。'
+        }
+      ];
+      let index = 0;
+      function render(){
+        const step = steps[index];
+        heading.textContent = step.title;
+        note.textContent = step.note;
+        counter.textContent = (index + 1) + ' / ' + steps.length;
+        values.replaceChildren(...step.rows.map(([label,value],i) => {
+          const row = document.createElement('li');
+          const name = document.createElement('span');
+          name.textContent = label;
+          const reading = document.createElement('data');
+          reading.value = value;
+          reading.textContent = value;
+          reading.className = 'tabular-nums' + (i === 1 ? ' lesson-focus' : '');
+          row.append(name,reading);
+          return row;
+        }));
+        previous.disabled = index === 0;
+        next.disabled = index === steps.length - 1;
+      }
+      previous.addEventListener('click', () => {if (index > 0) {index--;render();}});
+      next.addEventListener('click', () => {if (index < steps.length - 1) {index++;render();}});
+    })();
+  </script>
+</div>

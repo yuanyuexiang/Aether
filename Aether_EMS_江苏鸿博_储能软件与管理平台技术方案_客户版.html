@@ -56,13 +56,16 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 <li><a href="#软件技术选型" id="toc-软件技术选型">3 软件技术选型</a></li>
 <li><a href="#工控机选型与采购" id="toc-工控机选型与采购">4 工控机选型与采购</a></li>
 <li><a href="#协议接入与设备数据模型" id="toc-协议接入与设备数据模型">5 协议接入与设备数据模型</a></li>
+<li><a href="#站点能力校验与投运" id="toc-站点能力校验与投运">5.1 站点能力校验与投运</a></li>
 <li><a href="#策略引擎模型与运行周期" id="toc-策略引擎模型与运行周期">6 策略引擎模型与运行周期</a></li>
 <li><a href="#策略类型站点实例与发布" id="toc-策略类型站点实例与发布">6.1 策略类型、站点实例与发布</a></li>
 <li><a href="#站点功率算法与算例" id="toc-站点功率算法与算例">7 站点功率算法与算例</a></li>
 <li><a href="#控制执行与故障处理" id="toc-控制执行与故障处理">8 控制执行与故障处理</a></li>
+<li><a href="#控制权交接与故障降级" id="toc-控制权交接与故障降级">8.1 控制权交接与故障降级</a></li>
 <li><a href="#策略配置仿真与可解释性" id="toc-策略配置仿真与可解释性">9 策略配置、仿真与可解释性</a></li>
 <li><a href="#远程集中管理平台" id="toc-远程集中管理平台">10 远程集中管理平台</a></li>
 <li><a href="#远程平台通信与配置回执" id="toc-远程平台通信与配置回执">10.1 远程平台通信与配置回执</a></li>
+<li><a href="#发布决策与设备实测追溯" id="toc-发布决策与设备实测追溯">10.2 发布、决策与设备实测追溯</a></li>
 <li><a href="#软件开发与发布方式" id="toc-软件开发与发布方式">11 软件开发与发布方式</a></li>
 <li><a href="#部署验收与测试矩阵" id="toc-部署验收与测试矩阵">12 部署验收与测试矩阵</a></li>
 <li><a href="#评审确认与参考资料" id="toc-评审确认与参考资料">13 评审确认与参考资料</a></li>
@@ -71,7 +74,7 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 <li><a href="#附录-b-平台界面示例" id="toc-附录-b-平台界面示例">附录 B 平台界面示例</a></li>
 </ul></details></nav>
 <article aria-label="技术方案正文">
-<header class="doc"><h1>Aether 储能设备 EMS 与管理平台技术方案</h1><p class="customer">江苏鸿博电力新能源有限公司</p><p class="version">客户版｜V1.1 设计评审稿｜2026 年 11 月 25 日</p></header>
+<header class="doc"><h1>Aether 储能设备 EMS 与管理平台技术方案</h1><p class="customer">江苏鸿博电力新能源有限公司</p><p class="version">客户版｜V1.2 设计评审稿｜2026 年 11 月 27 日</p></header>
 <h2 id="系统目标与交付边界">1 系统目标与交付边界</h2>
 <p>Aether 是部署在工业计算机上的储能能源管理系统。它通过 Ethernet、RS485 或已确认的 I/O 接入客户现有储能设备，统一采集状态和测点，按站点策略计算允许的充放电目标，向已开放的设备接口下发指令并核对结果。运维人员通过浏览器登录远程集中平台，查看实时状态、历史趋势和告警，管理 EMS 主机、设备模板与策略版本，追溯每条指令的决策依据。</p>
 <p>首批以河南两个站点为部署场景。客户资料记录每站有 200 kWp 既有光伏与一台 125 kW／261 kWh 储能柜。系统按站点独立配置，适用站点启用光伏余电充电、放电防逆流及 SOC 限制。PCS、BMS、消防及柜内保护由客户现有设备承担。并离网在 EMS 侧体现为模式反馈、事件与经授权的设备指令；首期验收以软件接口为边界。</p>
@@ -280,6 +283,42 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 <p>设备以模板和站点对象建模。Site 绑定 Gateway（EMS 主机）及设备。ESS 关联 PCS/BMS；Grid 关联参与控制的电表；PV、Load 可保留为站点对象，其测点依现场提供。驱动提供 Connect、Read、Write、Health、Disconnect，写接口仅由 control 调用。</p>
 <p>测点模板记录版本、地址基准、功能码、数据类型、字节序、比例、单位、枚举、读写权限、周期和失效阈值。运行值同时携带采集时间、质量、原始字、工程值和来源，质量区分有效、超时、故障和陈旧。设备在线依据成功通信时间；单个测点质量另行判断。</p>
 <p>采集按总线/设备调度。连续寄存器可合并读取；串口每次仅一个在途事务，限制重试和慢设备占用，并对关键点设置优先级。使用快照序号和最大时间差判断跨设备量能否用于同一控制周期。</p>
+<h2 id="站点能力校验与投运">5.1 站点能力校验与投运</h2>
+<p>河南两个站点分别维护能力清单和验收记录。集中平台根据清单显示每项控制能力的开通状态和缺项。现场 FCU2601 对已获准的写入动作再次检查实际设备和实时数据。</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 76%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>检查项</strong></th>
+<th><strong>检查内容与通过条件</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>设备身份与版本</strong></td>
+<td>登记 EMS、PCS、BMS 和电表型号、固件、通信地址及点表版本。恩玖 PCS 功率写点按实际固件验证；设备型号、固件或接口更换后，受影响的能力重新核验。</td>
+</tr>
+<tr>
+<td><strong>计量表位与符号</strong></td>
+<td>核对 PCC 与储能的相对位置、CT 变比、数据来源及正负约定。用已知进口、出口工况核对原始值与工程值，签认防逆流的总量或分相口径及容差。</td>
+</tr>
+<tr>
+<td><strong>关键测点质量</strong></td>
+<td>明确 PCC 有功、PCS 实测功率、BMS 许可和运行模式的更新周期、最大陈旧时间和跨设备时间差。注入单点失效，核对受影响的策略和平台提示。</td>
+</tr>
+<tr>
+<td><strong>动作白名单与回读</strong></td>
+<td>为每项开放动作定义写点、允许范围、设备前置状态、回读点、容差和超时。通过受控台架或现场联调验证，保留设备反馈证据。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="分阶段放行">分阶段放行</h3>
+<p>先开通只读采集并核对点表，再使用站点模板和有效快照试算。配置发布前验证设备绑定、单位和依赖测点，实机执行还需通过站点签认的功能权限和实时联锁。能力缺项时，平台显示缺项及受影响功能，现场保持相应操作的只读状态。</p>
+<p>验收用例：构造表位未签认、PCS 固件或写点不匹配、主机在线但 PCC 数据过期三种情形。检查平台指明缺项或失效时间，边缘拦截依赖它的控制。签认后逐项开放，以指令回读和曲线作为证据。</p>
+<p>投运向导和能力前置条件参考固德威 SEC3000C 调试手册及 SolarEdge ONE for C&amp;I Site Admin 手册。[7, 8]</p>
 <h2 id="策略引擎模型与运行周期">6 策略引擎模型与运行周期</h2>
 <p>策略引擎采用 Objective、Constraint、Override 三类规则。计算与设备通信分离。输入由 runtime 提供一致快照，输出为可追溯决策，最后交 control 下发。相同输入、状态、时间和策略版本在仿真或回放中产生同一结果。</p>
 <table>
@@ -463,6 +502,45 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 </tbody>
 </table>
 <p>由客户确认急停 DI 极性、消防来源、液冷故障、风机和指示灯的信号归属。若授权软件参与 BMS 高压／PCS 启停等动作，按已签认的前置条件、厂商顺序、互斥、限时及明确反馈配置；每一步失败进入保守状态。保护恢复按复归矩阵执行。</p>
+<h2 id="控制权交接与故障降级">8.1 控制权交接与故障降级</h2>
+<p>每台 PCS 同时只执行一个选定目标。自动自用与计划属于候选目标，由已发布配置确定优先级；获准的人工或远程操作以设定范围和有效期临时接管。平台记录当前来源、开始时间、到期时间和目标对象。硬约束和设备独立保护在整个交接期间持续生效。</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 76%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>场景</strong></th>
+<th><strong>现场行为与回读要求</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>策略退出／人工到期</strong></td>
+<td>撤销旧目标，重新核验模式、实时许可和新来源。新来源可用时以当前快照重新计算；否则按签认的备用动作处理。充放电方向切换经过零功率确认，历史目标不自动恢复。</td>
+</tr>
+<tr>
+<td><strong>外网中断</strong></td>
+<td>边缘以有效配置持续采集、决策和控制。远程临时请求按其有效期处理，平台标记数据陈旧；重连后补传并对账。</td>
+</tr>
+<tr>
+<td><strong>PCC 数据失效</strong></td>
+<td>撤销依赖该测点的普通充放电目标，采用站点签认的降级动作。关键测点持续有效、时间差与模式重新通过检查后才恢复。</td>
+</tr>
+<tr>
+<td><strong>BMS 许可失效</strong></td>
+<td>停止基于陈旧许可的普通调度；许可恢复后复核故障状态、许可边界与复归授权。</td>
+</tr>
+<tr>
+<td><strong>PCS 失联／写入超时</strong></td>
+<td>失联时暂停写入，由设备自身经签认的失联行为处置。写入超时标为结果未知；通信恢复后先读取实测与运行状态，再重新授权。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="交接参数与验收">交接参数与验收</h3>
+<p>逐站签认超时、稳定时间、允许备用动作、自动恢复条件和复归角色。以退投、人工到期、故障发生与恢复、写成功但确认丢失为用例，记录旧目标撤销、当前来源、状态变化、实测回读和是否有历史命令重发。</p>
+<p>控制来源和超时配置参考阳光电源 EMS300CP 欧洲版 §8.1.5、华为 SmartLogger3000 Issue 37 远程通信调度。本站动作以客户《运行策略及保护策略》和柜厂签认为准。[9, 10]</p>
 <h2 id="策略配置仿真与可解释性">9 策略配置、仿真与可解释性</h2>
 <h3 id="首期策略配置">首期策略配置</h3>
 <table>
@@ -571,6 +649,41 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 <p>外网中断期间，EMS 继续用本地已生效的配置运行。告警、配置回执等需可靠送达的事件进入 SQLite Outbox，恢复后按批补传。采用 QoS 1 的消息可能重复送达，配置发布按请求 ID 与版本去重，事件按事件 ID 幂等入库。恢复连接后比对期望版本与 EMS 回报版本，确认差异后再按有效期处理待下发配置。</p>
 <h3 id="控制与升级边界">控制与升级边界</h3>
 <p>功率调度和设备保护的现场响应不依赖远程链路。远程操作及远程升级分别按照签认的功能范围启用；远程升级须验证签名并保留回滚路径。</p>
+<h2 id="发布决策与设备实测追溯">10.2 发布、决策与设备实测追溯</h2>
+<p>在远程平台按站点和 EMS 追溯一条完整链路：客户需求 → 发布请求 → EMS 实际生效版本 → 快照 → 决策 → 指令 → 设备回读。每个环节记录自身标识、关联标识、时间及结果，平台可从策略详情、告警或命令记录反查。</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 76%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>记录</strong></th>
+<th><strong>应保存和呈现的证据</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>发布与生效</strong></td>
+<td>需求编号、发布请求 ID、变更人、期望及实际版本、校验结果及拒绝原因。MQTT 传输确认表示已下发，EMS 的 config/reported 业务回执确认实际生效。</td>
+</tr>
+<tr>
+<td><strong>快照与决策</strong></td>
+<td>快照 ID、时间、模式、关键读数和质量；决策 ID、策略实例、候选目标、限制来源、允许区间、最终目标及拒绝或降级原因。</td>
+</tr>
+<tr>
+<td><strong>指令与设备反馈</strong></td>
+<td>命令 ID、授权来源、有效期、发送时刻、协议应答、设定值回读、实际功率或状态及采样时间。以站点签认的容差和时间窗核验执行。</td>
+</tr>
+<tr>
+<td><strong>运维诊断</strong></td>
+<td>分别显示网关心跳、设备通信、测点质量、待补传数及版本偏差。从告警下钻受影响设备、历史趋势和同期决策，保留拒绝、闭锁和状态切换事件。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="验收用例">验收用例</h3>
+<p>发布有效 R02，平台由已下发转为已生效，重复投递仅生效一次。下发引用无效测点的 R03，平台显示拒绝原因，设备继续运行 R02。再用 60 kW 请求核对站点 44 kW 和 BMS 30 kW 约束、最终 30 kW 及实际回读。断网补传后按事件 ID 去重并恢复关联。</p>
+<p>站点分层诊断参考 Tesla《Powerhub User Interface》住宅版的设备、诊断、历史和告警页面；周期快照参考 OpenEMS《Edge Architecture》的 Process Image。[11, 12]</p>
 <h2 id="软件开发与发布方式">11 软件开发与发布方式</h2>
 <h3 id="工程结构">工程结构</h3>
 <table>
@@ -662,7 +775,7 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 <tbody>
 <tr>
 <td><strong>设备接入</strong></td>
-<td>按签认点表比对原始报文、工程值、方向、倍率及刷新。通信异常能反映到测点质量和设备诊断。</td>
+<td>逐站核对表位、符号、固件、点表、质量和写入能力。投运前的检查与放行见第 5.1 节。</td>
 </tr>
 <tr>
 <td><strong>充电与放电</strong></td>
@@ -670,7 +783,7 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 </tr>
 <tr>
 <td><strong>约束与人工操作</strong></td>
-<td>同时施加 BMS、PCS、SOC 与站点限制；目标落在有效区间。超限、闭锁或权限不足时记录原因，人工租约到期后正确交接。</td>
+<td>验证多重硬约束、控制权交接、策略退出、授权到期和失联降级。用例见第 8.1 节。</td>
 </tr>
 <tr>
 <td><strong>执行与回读</strong></td>
@@ -686,7 +799,7 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 </tr>
 <tr>
 <td><strong>平台与数据</strong></td>
-<td>核验跨站监控、站点隔离、账号权限、历史导出、告警确认、配置发布及生效/拒绝回执、审计和备份恢复。</td>
+<td>核验站点隔离、权限、导出、告警与备份；追溯从发布、EMS 生效到设备实测的完整证据。用例见第 10.2 节。</td>
 </tr>
 <tr>
 <td><strong>稳定性观察</strong></td>
@@ -737,6 +850,12 @@ article figure.demo-figure{overflow-x:auto;margin:1rem 0;border-radius:.4rem}art
 <p><a href="https://www.sqlite.org/wal.html"><u>[4] SQLite 官方文档｜Write-Ahead Logging</u></a></p>
 <p><a href="https://github.com/expr-lang/expr"><u>[5] Expr 官方代码仓库与文档</u></a></p>
 <p><a href="https://www.forlinx.com/product/172.html"><u>[6] 飞凌 FCU2601 官方产品照片</u></a></p>
+<p><a href="https://gr.goodwe.com/Ftp/EN/Downloads/User%20Manual/GW_SEC3000C_User-Manual-EN.pdf"><u>[7] 固德威 SEC3000C User Manual｜Setup Wizard 与 Communication Anomaly Protection</u></a></p>
+<p><a href="https://knowledge-center.solaredge.com/sites/kc/files/se-site-admin-in-solaredge-one-for-c%26i-user-guide.pdf"><u>[8] SolarEdge ONE for C&amp;I Site Admin Guide v1.1｜Grid Control，第 18 页</u></a></p>
+<p><a href="https://info-support.sungrowpower.com/product-materials/1eb2c01e-b5dc-4649-b06d-c97c65a4b158.pdf"><u>[9] 阳光电源 EMS300CP 欧洲版 Ver22｜§8.1.5 Remote Fixed Value</u></a></p>
+<p><a href="https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100108365"><u>[10] 华为 SmartLogger3000 User Manual Issue 37｜Remote Communication Scheduling，第 322–324 页</u></a></p>
+<p><a href="https://energylibrary.tesla.com/docs/Public/More/Powerhub/Residential/UserManual/en-us/GUID-F89A201C-1EE9-44F9-BDF2-4F9745149685.html"><u>[11] Tesla Powerhub User Interface（住宅版）｜Diagnostics、Device Info、Graph View、Alerts</u></a></p>
+<p><a href="https://openems.github.io/openems.io/openems/latest/edge/architecture.html"><u>[12] OpenEMS Edge Architecture｜Process Image</u></a></p>
 <h2 id="附录-a-术语与示例">附录 A 术语与示例</h2>
 <h3 id="a.1-从站点快照到功率目标">A.1 从站点快照到功率目标</h3>
 <p>站点快照是策略引擎一轮计算所用的输入。它把本站相关测点、设备运行模式、充放电许可、活动告警和生效配置版本汇集到一份带编号的记录中。设备各自采样，快照保留每条读数的采样时间与质量。关键读数过旧、无效或相互时间差超限时，本轮停用依赖这些读数的控制目标。</p>
