@@ -50,7 +50,7 @@ For control/fault design, preserve the full chain of control ownership, handover
 
 - Preserve Chinese company, vendor, equipment, and PCS/BMS terminology exactly. Do not translate names or normalize version numbers.
 - Preserve original vendor filenames and cite the document, revision, and page or section. If a cited manual is in one of the 安科瑞 folders, include the folder name because role-specific copies may share a filename.
-- Keep `Aether_EMS_..._客户版.docx` and its HTML rendering synchronized where the change affects the maintained technical proposal. Track the customer document version in the document header; the current design is V1.11, dated 2026-11-30.
+- Keep `Aether_EMS_..._客户版.docx` and its HTML rendering synchronized where the change affects the maintained technical proposal. Track the customer document version in the document header; the current design is V1.12, dated 2026-12-02.
 - Treat the DOCX as the maintained proposal source and update the HTML presentation alongside it. Do not claim the HTML is independently generated unless the repository has a verified conversion workflow.
 - Keep the interactive lesson in `work/ems-strategy-lesson.html` consistent with the proposal example: 60 kW request, 44 kW site allowance, 30 kW BMS allowance, and final 30 kW target when that example is relevant.
 - Record project-specific interpretations in the proposal or strategy document instead of modifying vendor originals.
