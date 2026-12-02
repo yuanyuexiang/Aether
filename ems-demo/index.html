@@ -595,6 +595,18 @@ const policySites=[
   netHistory:[-48,-36,-20,2,24,36,40,34,28,22,16,12,10,9,8,8,9,12,4,-14,-30,-44,-52,-50]}
 ];
 const BATTERY_V=832, CAPACITY_KWH=261, PCS_RATED=125;
+// 河南工商业分时电价时段（豫发改价管〔2024〕283号）；演示固定为 12 月
+const DEMO_MONTH=12;
+function touPeriod(month,hour){
+ if(hour>=16)return ((month===1||month===12)&&hour>=17&&hour<19)||((month===7||month===8)&&hour>=20&&hour<23)?'尖峰':'高峰';
+ if([3,4,5,9,10,11].includes(month))return hour<6||(hour>=11&&hour<14)?'低谷':'平段';
+ return hour<7?'低谷':'平段';
+}
+const windowOptions=[['all','全天（客户原文）'],['nonvalley','避开低谷'],['peak','仅高峰与尖峰']];
+const windowLabel=v=>(windowOptions.find(([k])=>k===v)||windowOptions[0])[1];
+const windowAllows=(window,period)=>window==='all'||(window==='nonvalley'&&period!=='低谷')||(window==='peak'&&(period==='高峰'||period==='尖峰'));
+const nowHour=index=>state[index].offPeak?5:policySites[index].hours[policySites[index].hours.length-1];
+const socOf=index=>state[index].lowSoc?8:policySites[index].soc;
 const commissioning=[
  ['meter','PCC 表位、CT 与进出方向已签认'],
  ['firmware','PCS 型号、固件与点表已匹配'],
@@ -614,7 +626,9 @@ const scenarios=[
  {key:'gridLoss',group:'电网与保护',name:'市电失电',source:'I/O',level:'严重',title:'市电失电 · 两路断路器分闸',lock:'停止并网策略',effect:'DI5、DI6 分闸，PCS 交流欠压停机，防逆流表失电掉线（预期）。进入离网状态；离网切换另行签认。'},
  {key:'estop',group:'电网与保护',name:'急停按下',source:'I/O',level:'严重',title:'急停回路断开（DI1）',lock:'闭锁普通调度 · 目标归零',effect:'闭锁普通调度、目标归零、故障灯亮。BMS 下高压与 PCS 停机另行签认。'},
  {key:'fire',group:'电网与保护',name:'消防二级告警',source:'FLS',level:'严重',title:'消防二级告警（DI4 · 0x0B = 2）',lock:'闭锁普通调度 · 目标归零',effect:'DI4 与消防主机交叉核对，闭锁并告警。跳 QF/QF1 与 BMS 下高压另行签认。'},
- {key:'cooling',group:'电网与保护',name:'液冷故障',source:'BMS',level:'严重',title:'液冷故障（BMS 0142 bit6）',lock:'闭锁普通调度 · 目标归零',effect:'经 BMS 获取液冷故障，闭锁并告警。BMS 下高压与 PCS 停机另行签认。'}
+ {key:'cooling',group:'电网与保护',name:'液冷故障',source:'BMS',level:'严重',title:'液冷故障（BMS 0142 bit6）',lock:'闭锁普通调度 · 目标归零',effect:'经 BMS 获取液冷故障，闭锁并告警。BMS 下高压与 PCS 停机另行签认。'},
+ {key:'offPeak',group:'时间与电量',name:'演示时间切到 05:00',source:'演示',level:'提示',title:'演示时间切到 05:00（低谷）',lock:'—',noAlarm:true,effect:'用于演示放电时段窗口。选“避开低谷”或“仅高峰与尖峰”时，自动放电在低谷不启动；人工目标不受时段限制。'},
+ {key:'lowSoc',group:'时间与电量',name:'连续阴天 · SOC 8%',source:'BMS',level:'警告',title:'低 SOC 保护（SOC 8%）',lock:'停止并网放电 · 等待光伏补电',effect:'SOC 低于备电预留与低 SOC 保护值，并网放电停止。维护性市电补电未签认，不执行任何市电充电。'}
 ];
 const STOPPING=['watchdog','gridLoss','estop','fire','cooling','bmsBlocked'];
 
@@ -828,7 +842,7 @@ function deviceState(s,code){
  const r=(label,style='',online=true)=>({label,style,online});
  switch(code){
   case 'PCS':return s.pcsOffline?r('通信中断','warn',false):s.watchdog?r('EMS 通信故障停机','warn'):s.gridLoss?r('交流欠压停机','warn'):(s.estop||s.fire||s.cooling)?r('已闭锁 · 0 kW','warn'):r(s.power===0?'待机':'并网运行');
-  case 'BMS':return s.bmsStale?r('许可失效','warn'):s.cooling?r('液冷故障','warn'):s.bmsBlocked?r('禁止充放电','warn'):r('正常');
+  case 'BMS':return s.bmsStale?r('许可失效','warn'):s.cooling?r('液冷故障','warn'):s.bmsBlocked?r('禁止充放电','warn'):s.lowSoc?r('低 SOC 保护','warn'):r('正常');
   case 'MTR1':return s.gridLoss?r('失电离线 · 预期','gray',false):s.pccStale?r('数据陈旧','warn'):r('采集正常');
   case 'MTR2':return s.gridLoss?r('失电离线 · 预期','gray',false):r('采集正常');
   case 'FLS':return s.fire?r('二级告警','warn'):r('监视正常');
@@ -871,24 +885,25 @@ function history(index){
  const pcc=p.netHistory.map((n,k)=>n-pcs[k]);
  pcs[last]=s.pcsOffline?null:s.power;
  pcc[last]=pccOf(index);
- const soc=[];let level=p.soc;
+ const soc=[];let level=socOf(index);
  for(let k=last;k>=0;k--){soc[k]=Math.max(5,Math.min(100,level));level+=(pcs[k]||0)/CAPACITY_KWH*100}
  const labels=p.hours.map((h,k)=>k===last?'现在':String(h).padStart(2,'0')+':00');
+ const periods=p.hours.map(h=>touPeriod(DEMO_MONTH,h));
  const sum=sign=>pcs.slice(0,last).reduce((a,v)=>a+(Math.sign(v)===sign?Math.abs(v):0),0);
- return {labels,pcs,pcc,soc,charged:sum(-1),discharged:sum(1)};
+ return {labels,periods,pcs,pcc,soc,charged:sum(-1),discharged:sum(1)};
 }
 let chartModel=null,hoverIndex=null;
 function chartCard(title,note,series,options={}){
- chartModel={title,series,labels:options.labels,fixed:options.fixed,unit:options.unit||'kW'};
+ chartModel={title,series,labels:options.labels,periods:options.periods,fixed:options.fixed,unit:options.unit||'kW'};
  hoverIndex=null;
  const n=period===6?7:series[0].values.length, from=series[0].values.length-n;
- const rows=options.labels.slice(from).map((label,i)=>[label,...series.map(s=>{const v=s.values[from+i];return v==null?'—':(options.unit==='%'?v.toFixed(1):powerLabel(v).replace(' kW',''))})]);
+ const rows=options.labels.slice(from).map((label,i)=>[label,...(options.periods?[options.periods[from+i]]:[]),...series.map(s=>{const v=s.values[from+i];return v==null?'—':(options.unit==='%'?v.toFixed(1):powerLabel(v).replace(' kW',''))})]);
  return `<section class="card chart-card"><div class="cardhead"><div><h2>${title}</h2>
   ${series.length>1?`<div class="legend">${series.map(s=>`<span class="key" style="--c:${s.color}">${s.name}</span>`).join('')}</div>`:''}
   <p class="muted chart-note">${note}</p></div>
   <div class="row">${[6,24].map(h=>`<button class="btn seg" data-act="period-${h}" aria-pressed="${period===h}">${h} 小时</button>`).join('')}</div></div>
   <div class="chart-box"><canvas class="chart" tabindex="0" role="img" aria-label="${title}，模拟历史曲线。可用左右方向键逐点查看读数。"></canvas><div class="chart-tip" hidden></div></div>
-  <details class="chart-data"><summary>查看数据表</summary>${table(['时刻',...series.map(s=>s.name+'（'+chartModel.unit+'）')],rows)}</details></section>`;
+  <details class="chart-data"><summary>查看数据表</summary>${table(['时刻',...(options.periods?['电价时段']:[]),...series.map(s=>s.name+'（'+chartModel.unit+'）')],rows)}</details></section>`;
 }
 function niceScale(values,fixed){
  if(fixed)return fixed;
@@ -938,7 +953,7 @@ function showTip(c){
  const tip=c.parentElement.querySelector('.chart-tip'), g=c._geom;
  if(hoverIndex==null||!g){tip.hidden=true;return}
  const i=hoverIndex+g.from;tip.replaceChildren();
- const head=document.createElement('strong');head.textContent=chartModel.labels[i];tip.append(head);
+ const head=document.createElement('strong');head.textContent=chartModel.labels[i]+(chartModel.periods?' · '+chartModel.periods[i]:'');tip.append(head);
  chartModel.series.forEach(s=>{
   const row=document.createElement('div');row.className='tip-row';
   const key=document.createElement('i');key.style.setProperty('--c',s.color);
@@ -974,7 +989,7 @@ function modeBanner(s){
 function sitesSummary(){
  const rows=[0,1].filter(i=>account().sites.includes(i)).map(i=>{
   const s=state[i],p=policySites[i],[on,all]=onlineCount(s),pcc=pccOf(i),alarms=activeAlarms(s).length;
-  return [`${siteName(i)}${i===site?' '+badge('当前','gray'):''}`,gridMode(s),s.wanOffline?badge('数据陈旧','warn'):`在线 ${on}/${all}`,p.soc+'%',
+  return [`${siteName(i)}${i===site?' '+badge('当前','gray'):''}`,gridMode(s),s.wanOffline?badge('数据陈旧','warn'):`在线 ${on}/${all}`,socOf(i)+'%',
    s.pcsOffline?'—':powerLabel(s.power),pcc==null?'—':powerLabel(pcc),controlLabel(s),alarms?badge(alarms+' 条','warn'):'无',
    i===site?'—':btn('查看本站','site-'+i)];
  });
@@ -986,7 +1001,7 @@ function metrics(hist){
  const pcsText=s.pcsOffline?'遥测失效':s.gridLoss?'离网 · PCS 停机':s.power===0?'当前待机':s.power<0?'当前充电':'当前放电';
  const pccText=s.gridLoss?'失电掉线（预期）':s.pccStale?'数据陈旧':pcc>=0?'市电进口 · 未逆流':'光伏上网 · 储能未放电';
  return `<div class="metrics">${[
-  ['电池 SOC',p.soc,'%',`<div class="bar"><i style="width:${p.soc}%"></i></div>`],
+  ['电池 SOC',socOf(site),'%',`<div class="bar"><i style="width:${socOf(site)}%"></i></div>`],
   ['储能功率',s.pcsOffline?'—':powerLabel(s.power).split(' ')[0],'kW',pcsText],
   ['并网点功率',pcc==null?'—':powerLabel(pcc).split(' ')[0],'kW',pccText],
   ['近 24 小时充 / 放电',`${Math.round(hist.charged)} / ${Math.round(hist.discharged)}`,'kWh','模拟统计']
@@ -998,7 +1013,7 @@ function home(){
  return heading('运行总览','查看各站运行状态，下钻本站储能、并网点功率与关键设备。',btn('查看告警','go-alarms','primary'))
  +modeBanner(s)+sitesSummary()+`<div class="section-gap">${metrics(hist)}</div>`
  +`<div class="columns">${chartCard('功率趋势','储能 + 放电 / − 充电；并网点 + 进口 / − 上网。演示数据，末点为当前快照。',[
-   {name:'储能功率',color:BLUE,values:hist.pcs},{name:'并网点功率',color:ORANGE,values:hist.pcc}],{labels:hist.labels})}
+   {name:'储能功率',color:BLUE,values:hist.pcs},{name:'并网点功率',color:ORANGE,values:hist.pcc}],{labels:hist.labels,periods:hist.periods})}
   <section class="card"><div class="cardhead"><h2>设备状态</h2>${badge('在线 '+on+'/'+all,on<all?'warn':'')}</div>${deviceButtons()}</section></div>
   <section class="card"><div class="cardhead"><h2>最近告警</h2>${btn('打开告警与操作','go-alarms')}</div>${s.alarms.length?alertTable(s.alarms.slice(0,4),false):'<p class="empty">暂无告警记录</p>'}</section>`;
 }
@@ -1018,7 +1033,7 @@ function readings(s,code){
    ['EMS 心跳','0x508E',s.watchdog?'停止写入':'每周期写入 0–255 循环值',s.watchdog?'失效':'有效'],
    ['固件版本','0x6000–0x6002',off?'—':'5.13.0',off?'失效':'有效']];
   case 'BMS':return [
-   ['SOC','0115',p.soc+'%','有效'],
+   ['SOC','0115',socOf(site)+'%','有效'],
    ['总电压','0101',BATTERY_V.toFixed(1)+' V','有效'],
    ['允许放电电流','0111',amp(bd),s.bmsStale?'陈旧':'有效'],
    ['允许充电电流','0112',amp(bc),s.bmsStale?'陈旧':'有效'],
@@ -1058,9 +1073,9 @@ function devices(){
  else if(e.code==='PV')body='<p class="empty">离网时经华为数采网关对光伏逆变器限发，属另行签认，首期不接入。离网期间光伏是否接入母线须客户签认。</p>';
  else body=table(['测点','寄存器','当前值','数据质量'],readings(s,e.code).map(([n,r,v,q])=>[n,r,v,qualityBadge(q)]))
   +(e.code==='BMS'?'<p class="muted section-gap">按二级架构读第 1 簇地址；若为三级架构改读 BAU 汇总区 0013/0014/0017。电流按 832 V 折算功率，未含换算裕度。</p>':'');
- const chart=e.code==='PCS'?chartCard('储能功率趋势','+ 放电 / − 充电（0x6039）。',[{name:'储能功率',color:BLUE,values:hist.pcs}],{labels:hist.labels})
-  :e.code==='MTR1'?chartCard('并网点功率趋势','+ 进口 / − 上网（0x016A）。',[{name:'并网点功率',color:ORANGE,values:hist.pcc}],{labels:hist.labels})
-  :e.code==='BMS'?chartCard('SOC 趋势','由模拟功率反推，仅用于演示。',[{name:'SOC',color:BLUE,values:hist.soc}],{labels:hist.labels,fixed:{min:0,max:100,step:25},unit:'%'})
+ const chart=e.code==='PCS'?chartCard('储能功率趋势','+ 放电 / − 充电（0x6039）。',[{name:'储能功率',color:BLUE,values:hist.pcs}],{labels:hist.labels,periods:hist.periods})
+  :e.code==='MTR1'?chartCard('并网点功率趋势','+ 进口 / − 上网（0x016A）。',[{name:'并网点功率',color:ORANGE,values:hist.pcc}],{labels:hist.labels,periods:hist.periods})
+  :e.code==='BMS'?chartCard('SOC 趋势','由模拟功率反推，仅用于演示。',[{name:'SOC',color:BLUE,values:hist.soc}],{labels:hist.labels,periods:hist.periods,fixed:{min:0,max:100,step:25},unit:'%'})
   :(chartModel=null,'');
  return heading('设备与趋势','查看所选设备的实时测点、寄存器来源与数据质量。')
  +`<div class="columns"><section class="card"><div class="cardhead"><div><h2>${e.name} · ${e.code}</h2><p class="muted">${e.link}</p></div>${badge(st.label,st.style)}</div>${body}</section>
@@ -1122,6 +1137,7 @@ const policyTypes={
   {key:'hold',label:'持续时间（s）',min:0,max:600,step:1,initial:60},
   {key:'maximum',label:'放电功率上限（kW）',min:0,max:125,step:0.1,initial:125},
   {key:'soc',label:'SOC 下限（%）',min:0,max:50,step:0.1,initial:0},
+  {key:'window',label:'放电时段窗口',type:'select',options:windowOptions,initial:'all'},
   priorityField(50)]},
  scheduled:{code:'ScheduledDispatch',category:'Objective',fields:[
   {key:'parameter',label:'计划功率（kW）',min:-125,max:125,step:0.1,initial:60},priorityField(100)
@@ -1130,7 +1146,10 @@ const policyTypes={
   {key:'mc',label:'余电裕度 Mc（kW）',min:0,max:50,step:0.1,initial:3},
   {key:'md',label:'进口裕度 Md（kW）',min:0,max:50,step:0.1,initial:4}
  ]},
- limits:{code:'BatteryAndPCSLimits',category:'Constraint'},
+ limits:{code:'BatteryAndPCSLimits',category:'Constraint',fields:[
+  {key:'reserve',label:'备电预留 SOC（%）',min:0,max:60,step:1,initial:20},
+  {key:'protect',label:'低 SOC 保护值（%）',min:0,max:30,step:1,initial:10}
+ ]},
  mode:{code:'ModeAndTelemetryInterlock',category:'Constraint'},
  events:{code:'ProtectionEventResponse',category:'Override'}
 };
@@ -1147,9 +1166,9 @@ const margins=s=>{const g=s.activePolicy.instances.find(i=>i.type==='grid');retu
 const policyOrigins={
  scheduled:'技术方案 · 可选计划调度（演示）',
  charge:'并网运行策略 · 充电条件',
- discharge:'并网运行策略 · 放电条件',
+ discharge:'并网运行策略 · 放电条件；方案补充 · 放电时段窗口',
  grid:'关键要求 · 禁止市电充电与储能放电逆流',
- limits:'并网运行策略 · PCS 功率与 SOC 上下限',
+ limits:'并网运行策略 · PCS 功率与 SOC 上下限；方案补充 · 备电预留与低 SOC 保护',
  mode:'断电自动离网策略 · 设备状态和反馈',
  events:'保护策略 · 急停、消防与液冷等事件'
 };
@@ -1243,31 +1262,39 @@ function finishRelease(s,reject){
 }
 
 // ===== 策略管理 =====
+function fieldInput(f,draft,locked){
+ if(f.type==='select')return `<label for="${inputId(f.key)}">${f.label}
+ <select id="${inputId(f.key)}" ${locked?'disabled':''}>${f.options.map(([v,l])=>`<option value="${v}" ${draft[f.key]===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
+ return `<label for="${inputId(f.key)}">${f.label}
+ <input class="btn" type="number" id="${inputId(f.key)}" min="${f.min}" max="${f.max}" step="${f.step}" required value="${draft[f.key]}" ${locked?'readonly':''}></label>`;
+}
+const fieldValue=(f,v)=>f.type==='select'?(f.options.find(([k])=>k===v)||f.options[0])[1]:v;
 function policySourceCard(s){
- const active=s.activePolicy, draft=s.policyDraft;
+ const active=s.activePolicy, draft=s.policyDraft, showTypes=hasPermission('edit');
  const type=draft&&policyTypes[draft.type];
- return `<section class="card section-gap"><div class="cardhead"><h2>策略类型库与草稿</h2>${badge(bindingId()+' · '+releaseLabel(active),'gray')}</div>
- <p class="muted">注册算法提供策略类型。创建实例时绑定当前站点与 PCS-001，发布后由本站 EMS 加载。</p>
+ const releases=s.policyReleases.length>1?table(['发布版本','实例数','发布时间'],s.policyReleases.map(r=>[releaseLabel(r),r.instances.length,r.at])):'';
+ if(!showTypes&&!draft&&!releases)return '';
+ return `<section class="card section-gap"><div class="cardhead"><h2>${showTypes?'策略类型库与草稿':'策略草稿与发布版本'}</h2>${badge(bindingId()+' · '+releaseLabel(active),'gray')}</div>
+ ${showTypes?`<p class="muted">注册算法提供策略类型，仅向策略工程师展示。创建实例时绑定当前站点与 PCS-001，发布后由本站 EMS 加载。</p>
  ${table(['策略类型','注册标识','输出','操作'],policies.map(p=>[
  p.name,policyTypes[p.id].code,policyTypes[p.id].category,
  ['charge','discharge','scheduled'].includes(p.id)?btn('创建实例','draft-new-'+p.id):'系统规则'
- ]))}
+ ]))}`:''}
  ${draft?`<div class="policy-editor section-gap"><div class="cardhead"><h2>策略实例草稿</h2>${badge(draft.id+' · '+type.code+' · '+draft.target,'gray')}</div>
- <div class="policy-fields">${fieldsFor(draft.type).map(f=>`<label for="${inputId(f.key)}">${f.label}
- <input class="btn" type="number" id="${inputId(f.key)}" min="${f.min}" max="${f.max}" step="${f.step}" required value="${draft[f.key]}" ${draft.submittedBy||!hasPermission('edit')?'readonly':''}></label>`).join('')}</div>
+ <div class="policy-fields">${fieldsFor(draft.type).map(f=>fieldInput(f,draft,draft.submittedBy||!hasPermission('edit'))).join('')}</div>
  <div class="toolbar section-gap">${btn('保存草稿','draft-save')}${btn('试算草稿','draft-preview')}
  ${draft.submittedBy?btn('退回草稿','draft-return'):account()===demoHost?'':btn('提交审核','draft-submit','primary')}
  ${btn('模拟发布到本站 EMS','draft-publish',draft.submittedBy||account()===demoHost?'primary':'')}${btn('丢弃草稿','draft-cancel')}</div>
  <p class="muted section-gap">${draft.requestId?'关联需求 '+draft.requestId+'。':''}${draft.submittedBy?'待审核 · 提交人 '+draft.submittedBy+'。':'草稿待发布。'}EMS 当前仍使用 ${releaseLabel(active)}。</p><p class="notice" role="status">${message}</p></div>`:''}
- ${s.policyReleases.length>1?table(['发布版本','实例数','发布时间'],s.policyReleases.map(r=>[releaseLabel(r),r.instances.length,r.at])):''}
+ ${releases}
  </section>`;
 }
 const policies=[
  {id:'charge',name:'光伏余电充电',type:'运行策略',when:'并网且逆流超过启动阈值并持续设定时间时生成目标；运行中按退出阈值判断。',effect:'充电功率跟随光伏余电并扣除余电裕度 Mc，受 BMS 充电许可、PCS 额定与 SOC 上限约束。'},
- {id:'discharge',name:'本地负荷放电',type:'运行策略',when:'并网且净负荷超过启动阈值并持续设定时间时生成目标；运行中按退出阈值判断。',effect:'放电功率跟随净负荷并保留进口裕度 Md，受 BMS 放电许可、PCS 额定与 SOC 下限约束。'},
+ {id:'discharge',name:'本地负荷放电',type:'运行策略',when:'并网且净负荷超过启动阈值并持续设定时间时生成目标；运行中按退出阈值判断。',effect:'放电功率跟随净负荷并保留进口裕度 Md，受 BMS 放电许可、PCS 额定、SOC 下限与备电预留约束。自动放电只在放电时段窗口内生成，人工目标不受时段限制。'},
  {id:'scheduled',name:'计划调度',type:'运行策略',when:'演示假设当前处于计划窗口。',effect:'提出配置的有符号功率目标，充电为负、放电为正，目标仍经过站点和设备约束。'},
  {id:'grid',name:'禁止市电充电与放电防逆流',type:'硬约束',when:'本站并网，且控制依赖有效的 PCC 和 PCS 测点。',effect:'充电只用光伏余电，放电不逆流；Mc、Md 分别约束两个方向，自动与手动目标均须经过。'},
- {id:'limits',name:'SOC 与设备许可',type:'硬约束',when:'每次自动和手动试算，以及执行前复核。',effect:'SOC 上下限、BMS 允许电流折算功率与禁充禁放标志、PCS 额定与降额系数，按最严边界限制输出。'},
+ {id:'limits',name:'SOC 与设备许可',type:'硬约束',when:'每次自动和手动试算，以及执行前复核。',effect:'SOC 上下限、备电预留与低 SOC 保护、BMS 允许电流折算功率与禁充禁放标志、PCS 额定与降额系数，按最严边界限制输出。备电预留只在市电失电后释放。'},
  {id:'mode',name:'模式与通信联锁',type:'硬约束',when:'模式变化、关键数据失效、设备失联或市电失电。',effect:'通信异常时拦截依赖失效遥测的目标；市电失电时停止并网策略，PCC 掉线按离网预期处理。'},
  {id:'events',name:'保护事件响应',type:'保护响应',when:'急停、消防二级、液冷故障等事件。',effect:'首期闭锁普通调度、目标归零并告警；BMS 高压、PCS 启停与跳闸动作另行签认。'}
 ];
@@ -1292,7 +1319,7 @@ function policyManager(){
   ${fieldsFor(i.type).length?btn('编辑参数','draft-edit-'+i.id):''}</div>`];
  }))}</section>
  <div class="columns section-gap"><section class="card rule-details"><div class="cardhead"><h2>${selected.name}</h2>${badge(selected.type,'gray')}</div>
- ${table(['项目','规则说明'],[['实例编号',selectedInstance.id],['目标设备',selectedInstance.target],['注册算法',policyTypes[selected.id].code],['触发方式',selected.type==='保护响应'?'设备事件':'策略周期'],...fieldsFor(selectedInstance.type).map(f=>[f.label,selectedInstance[f.key]]),['需求来源',selectedInstance.requestId?selectedInstance.requestId+' · '+btn('查看客户需求','open-request-'+selectedInstance.requestId):policyOrigins[selected.id]],['生效条件',selected.when],['策略作用',selected.effect]])}</section>
+ ${table(['项目','规则说明'],[['实例编号',selectedInstance.id],['目标设备',selectedInstance.target],['注册算法',policyTypes[selected.id].code],['触发方式',selected.type==='保护响应'?'设备事件':'策略周期'],...fieldsFor(selectedInstance.type).map(f=>[f.label,fieldValue(f,selectedInstance[f.key])]),['需求来源',selectedInstance.requestId?selectedInstance.requestId+' · '+btn('查看客户需求','open-request-'+selectedInstance.requestId):policyOrigins[selected.id]],['生效条件',selected.when],['策略作用',selected.effect]])}</section>
  <section class="card"><div class="cardhead"><h2>策略变更记录</h2></div><div class="notice" role="status">${s.policyDraft?'':message}</div>
  ${s.policyChanges.length?table(['时间','变更'],s.policyChanges.slice(0,5).map(r=>[r.at,r.label])):'<p class="empty">暂无策略变更。</p>'}</section></div>`
  +policySourceCard(s)+releaseCard(s);
@@ -1373,34 +1400,39 @@ function strategyResult(source,s=current()){
  const chargeLimit=Math.max(0,-p.net-mc), dischargeLimit=Math.max(0,p.net-md);
  const bmsCharge=s.bmsBlocked?0:p.bmsCharge, bmsDischarge=s.bmsBlocked?0:p.bmsDischarge;
  const chargeRule=s.activePolicy.instances.find(i=>i.type==='charge'), dischargeRule=s.activePolicy.instances.find(i=>i.type==='discharge');
- const socCharge=chargeRule&&p.soc>=chargeRule.soc?0:Infinity, socDischarge=dischargeRule&&p.soc<=dischargeRule.soc?0:Infinity;
+ const limitsRule=s.activePolicy.instances.find(i=>i.type==='limits'), soc=socOf(site);
+ const socCharge=chargeRule&&soc>=chargeRule.soc?0:Infinity, socDischarge=dischargeRule&&soc<=dischargeRule.soc?0:Infinity;
+ const reserveDischarge=limitsRule&&soc<=limitsRule.reserve?0:Infinity;
+ const period=touPeriod(DEMO_MONTH,nowHour(site));
+ let windowBlocked=false;
  const autoRule=p.net>0?'discharge':'charge';
  const enabledObjectives=s.activePolicy.instances
    .filter(i=>s.autoEnabled&&s.policyEnabled[i.id]!==false&&(i.type===autoRule||i.type==='scheduled'));
  const candidates=enabledObjectives
    .filter(i=>{
     if(i.type==='scheduled')return true;
+    if(i.type==='discharge'&&!windowAllows(i.window,period)){windowBlocked=true;return false}
     const running=i.type==='charge'?s.power<0:s.power>0, level=i.type==='charge'?-p.net:p.net;
     return level>=(running?i.exit:i.start);
    })
    .map(i=>({id:i.id,type:i.type,priority:i.priority,
     power:i.type==='scheduled'?i.parameter:i.type==='charge'?-Math.min(chargeLimit,i.maximum):Math.min(dischargeLimit,i.maximum)}))
    .sort((a,b)=>b.priority-a.priority);
- const automaticBlock=!s.autoEnabled?'自动策略已退出':!enabledObjectives.length?'当前方向的运行策略已退出':!candidates.length?'未达到运行策略启动阈值':'';
+ const automaticBlock=!s.autoEnabled?'自动策略已退出':!enabledObjectives.length?'当前方向的运行策略已退出':!candidates.length?(windowBlocked?'不在放电时段窗口（当前'+period+'，窗口：'+windowLabel(dischargeRule.window)+'）':'未达到运行策略启动阈值'):'';
  const blocked=blockReason(s)||(source==='auto'?(s.manualOwner?'人工接管有效，自动策略暂不接管':automaticBlock):'');
  const lower=-Math.min(chargeLimit,bmsCharge,PCS_RATED,socCharge);
- const upper=Math.min(dischargeLimit,bmsDischarge,PCS_RATED,socDischarge);
+ const upper=Math.min(dischargeLimit,bmsDischarge,PCS_RATED,socDischarge,reserveDischarge);
  const candidate=source==='manual'?p.request:candidates[0]?.power??null;
  const target=blocked?null:Math.min(upper,Math.max(lower,candidate));
  let reason=blocked||'目标符合当前约束';
  if(!blocked&&target!==candidate){
   const bounds=candidate<0?[['站点功率边界',chargeLimit],['BMS 充电许可',bmsCharge],['PCS 额定功率',PCS_RATED],['SOC 上限',socCharge]]
-   :[['站点功率边界',dischargeLimit],['BMS 放电许可',bmsDischarge],['PCS 额定功率',PCS_RATED],['SOC 下限',socDischarge]];
+   :[['站点功率边界',dischargeLimit],['BMS 放电许可',bmsDischarge],['PCS 额定功率',PCS_RATED],['SOC 下限',socDischarge],['备电预留 SOC',reserveDischarge]];
   const binding=bounds.reduce((a,b)=>b[1]<a[1]?b:a)[0];
   reason='受'+(/^[A-Za-z]/.test(binding)?' ':'')+binding+'限制'+(s.bmsBlocked?'（BMS 禁充禁放）':'');
  }
  return {source,pccStale:s.pccStale,bmsStale:s.bmsStale,candidates,constraints:s.activePolicy.instances.filter(i=>policyTypes[i.type].category==='Constraint'),release:releaseLabel(s.activePolicy),publicationId:s.activePolicy.id,requestId:source==='auto'?s.activePolicy.instances.find(i=>i.id===candidates[0]?.id)?.requestId:null,pcs:s.pcsOffline?null:s.power,pcc:s.pccStale||s.gridLoss?null:pccOf(site),
-   soc:p.soc,net:s.pcsOffline||s.pccStale||s.gridLoss?null:p.net,bmsCharge,bmsDischarge,chargeLimit,dischargeLimit,lower,upper,candidate,target,reason,
+   soc,period,window:dischargeRule?.window,reserve:limitsRule?.reserve,net:s.pcsOffline||s.pccStale||s.gridLoss?null:p.net,bmsCharge,bmsDischarge,chargeLimit,dischargeLimit,lower,upper,candidate,target,reason,
    blocked,status:blocked?'已拦截':'待模拟下发'};
 }
 
@@ -1426,7 +1458,12 @@ function strategy(){
      ${table(['参数','当前配置'],[['策略版本',bindingLabel(s)],['运行模式',gridMode(s)],['当前控制权',controlLabel(s)],
       ['充电启动 / 退出（逆流）',rule('charge').start+' / '+rule('charge').exit+' kW · SOC 上限 '+rule('charge').soc+'%'],
       ['放电启动 / 退出（净负荷）',rule('discharge').start+' / '+rule('discharge').exit+' kW · SOC 下限 '+rule('discharge').soc+'%'],
-      ['余电裕度 Mc / 进口裕度 Md',mc+' / '+md+' kW'],['PCS 额定功率','125 kW · 降额系数 1.00']])}
+      ['放电时段窗口',windowLabel(rule('discharge').window)+' · 演示时间 '+DEMO_MONTH+' 月 '+String(nowHour(site)).padStart(2,'0')+':00 '+touPeriod(DEMO_MONTH,nowHour(site))],
+      ['备电预留 / 低 SOC 保护',rule('limits').reserve+'% / '+rule('limits').protect+'% · 维护性市电补电未签认'],
+      ['余电裕度 Mc / 进口裕度 Md',mc+' / '+md+' kW'],
+      ['防逆流响应','防逆流表约 200 ms 轮询，检测到外送即时降目标'],
+      ['PCS 启停','光伏与放电时段保持运行，无任务给定 0 kW；夜间无任务关机'],
+      ['PCS 额定功率','125 kW · 降额系数 1.00']])}
      <div class="toolbar section-gap">${btn(s.autoEnabled?'退出自动策略':'投入自动策略','policy-toggle')}${s.manualOwner?btn('模拟人工授权到期','lease-expire'):''}</div></section>
      <section class="card"><div class="cardhead"><h2>试算场景</h2>${hasPermission('scenario')?btn('演示场景','scn-open'):''}</div>
      <p class="muted">本场景手动请求${direction} 60 kW。试算可查看限制原因，再模拟下发。</p>
@@ -1440,13 +1477,13 @@ function strategy(){
      <p class="muted section-gap">净负荷 = PCC 有功功率 + PCS 实际功率 = ${powerLabel(d.net)}</p></section>
      <section class="card"><div class="cardhead"><h2>约束仲裁</h2></div>
      ${table(['判断项','试算结果'],[['目标来源',d.source==='manual'?'人工覆盖':'自动策略'],['候选目标',powerLabel(d.candidate)],
-     ['站点允许'+direction,d.net==null?'—':(p.net>0?d.dischargeLimit:d.chargeLimit)+' kW'],['BMS '+direction+'许可',bmsAllowed(d)],
+     ['站点允许'+direction,d.net==null?'—':(p.net>0?d.dischargeLimit:d.chargeLimit)+' kW'],['BMS '+direction+'许可',bmsAllowed(d)],['电价时段 · 放电窗口',d.period+' · '+windowLabel(d.window)],['备电预留 SOC',d.reserve+'% · 当前 SOC '+d.soc+'%'],
      ['可行区间',d.blocked?'—':powerLabel(d.lower)+' 至 '+powerLabel(d.upper)],['最终目标',powerLabel(d.target)],['决策原因',d.reason]])}</section></div>
      <section class="card"><div class="cardhead"><h2>参与计算的策略实例</h2></div>
      ${table(['实例','角色','输出'],[
        ...(d.source==='manual'?[['人工覆盖','选定目标',powerLabel(d.candidate)]]:[]),
        ...d.candidates.map((c,i)=>[c.id+' · '+policyTypes[c.type].code,(d.source==='auto'&&i===0?'选定目标':'候选目标')+' · 优先级 '+c.priority,powerLabel(c.power)]),
-       ...d.constraints.map(c=>[c.id+' · '+policyTypes[c.type].code,'约束',c.type==='mode'?(d.blocked&&blockReason(s)?blockReason(s):'模拟并网 · 通信正常'):d.net==null||d.bmsStale?'等待有效快照':c.type==='grid'?powerLabel(-d.chargeLimit)+' 至 '+powerLabel(d.dischargeLimit)+' · Mc '+mc+' / Md '+md+' kW':'BMS 许可 充 '+d.bmsCharge+' / 放 '+d.bmsDischarge+' kW；PCS 额定 125 kW'])
+       ...d.constraints.map(c=>[c.id+' · '+policyTypes[c.type].code,'约束',c.type==='mode'?(d.blocked&&blockReason(s)?blockReason(s):'模拟并网 · 通信正常'):d.net==null||d.bmsStale?'等待有效快照':c.type==='grid'?powerLabel(-d.chargeLimit)+' 至 '+powerLabel(d.dischargeLimit)+' · Mc '+mc+' / Md '+md+' kW':'BMS 许可 充 '+d.bmsCharge+' / 放 '+d.bmsDischarge+' kW；PCS 额定 125 kW；备电预留 '+d.reserve+'%'])
      ])}</section>
      <section class="card section-gap"><div class="cardhead"><h2>执行与回读</h2>${badge(d.status,d.blocked?'warn':'gray')}</div>
      <div class="flow"><span>复核通信与许可</span><span>模拟下发</span><span>确认设备回读</span></div>
@@ -1464,6 +1501,7 @@ function linkageRows(s){
  if(s.estop){add('急停','闭锁普通调度，目标写 0 kW，DO3 故障灯','首期','已执行');add('急停','BMS 下高压（3000 = 2）、PCS 停机（0x0291 = 0）','另行签认','未执行')}
  if(s.fire){add('消防二级','DI4 与 0x0B 交叉核对，闭锁普通调度，目标写 0 kW','首期','已执行');add('消防二级','BMS 下高压；DO4 / DO5 跳 QF、QF1 并以 DI2 / DI3 核验','另行签认','未执行')}
  if(s.cooling){add('液冷故障','闭锁普通调度，目标写 0 kW','首期','已执行');add('液冷故障','BMS 下高压与 PCS 停机，恢复后先上高压再开机','另行签认','未执行')}
+ if(s.lowSoc){add('低 SOC','停止并网放电并告警，等待光伏补电','首期','已执行');add('低 SOC','维护性市电补电至安全值','待签认','未执行（未签认）')}
  if(s.watchdog){add('EMS 心跳停止','PCS 超过 0x1648 设定后报 EMS 通信故障','设备','PCS 停机（演示假设，以台架实测为准）');add('EMS 心跳停止','恢复后先读实测与运行状态，再重新授权','首期','待恢复')}
  return rows;
 }
@@ -1482,8 +1520,9 @@ function setScenario(s,key,on){
  if(!sc||s[key]===on)return;
  s[key]=on;
  if(on){
-  s.alarms.unshift({id:++alarmSeq,key,at:time(),source:sc.source,level:sc.level,title:sc.title,lock:sc.lock,active:true,ack:false});
+  if(!sc.noAlarm)s.alarms.unshift({id:++alarmSeq,key,at:time(),source:sc.source,level:sc.level,title:sc.title,lock:sc.lock,active:true,ack:false});
   if(STOPPING.includes(key)){s.power=0;s.manualOwner=false}
+  if(key==='lowSoc'&&s.power>0){s.power=0;s.manualOwner=false}
  }else{
   s.alarms.filter(a=>a.key===key&&a.active).forEach(a=>{a.active=false;a.restoredAt=time()});
  }
@@ -1512,7 +1551,7 @@ function makeState(p,siteIndex){
  const initial={number:1,instances:initialInstances(siteIndex),at:'演示初始配置'};
  return {alarms:[],commands:[],power:p.initialPower,activePolicy:initial,policyDraft:null,policyReleases:[initial],gatewayEnabled:true,autoEnabled:true,decision:null,decisionCount:0,policyEnabled:{},nextInstance:7,selectedPolicy:instanceId(siteIndex,1),policyFilter:'全部',policyChanges:[],requests:[],requestCount:0,selectedRequest:null,requestInput:'',
   checks:Object.fromEntries(commissioning.map(([id])=>[id,true])),
-  pcsOffline:false,pccStale:false,bmsStale:false,bmsBlocked:false,watchdog:false,wanOffline:false,gridLoss:false,estop:false,fire:false,cooling:false,
+  pcsOffline:false,pccStale:false,bmsStale:false,bmsBlocked:false,watchdog:false,wanOffline:false,gridLoss:false,estop:false,fire:false,cooling:false,offPeak:false,lowSoc:false,
   manualOwner:false,publications:[],pendingRelease:null,releaseCount:1,traces:[]};
 }
 function render(){
@@ -1635,6 +1674,10 @@ document.querySelector('main').addEventListener('click',e=>{
    const parameters={};
    for(const field of fieldsFor(s.policyDraft.type)){
     const input=document.getElementById(inputId(field.key));
+    if(field.type==='select'){
+     if(!field.options.some(([v])=>v===input.value))return;
+     parameters[field.key]=input.value;continue;
+    }
     input.setCustomValidity('');
     if(!input.checkValidity()||!Number.isFinite(input.valueAsNumber)){input.reportValidity();return}
     parameters[field.key]=input.valueAsNumber;
@@ -1642,6 +1685,10 @@ document.querySelector('main').addEventListener('click',e=>{
    if('start' in parameters&&parameters.exit>=parameters.start){
     const input=document.getElementById(inputId('exit'));
     input.setCustomValidity('退出阈值须小于启动阈值，形成回差。');input.reportValidity();return;
+   }
+   if('reserve' in parameters&&parameters.protect>=parameters.reserve){
+    const input=document.getElementById(inputId('protect'));
+    input.setCustomValidity('低 SOC 保护值须小于备电预留 SOC。');input.reportValidity();return;
    }
    s.policyDraft={...s.policyDraft,...parameters};
   }
