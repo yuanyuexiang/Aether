@@ -1,80 +1,478 @@
-<div id="aether-strategy-lesson">
-  <style>
-    #aether-strategy-lesson{display:grid;gap:var(--font-size-base)}
-    #aether-strategy-lesson .lesson-copy{margin-top:calc(.35 * var(--font-size-base))}
-    #aether-strategy-lesson .lesson-values{display:grid;gap:calc(.55 * var(--font-size-base));margin:0;padding:0;list-style:none}
-    #aether-strategy-lesson .lesson-values li{display:flex;justify-content:space-between;gap:var(--font-size-base);align-items:baseline;padding-block:calc(.32 * var(--font-size-base));border-bottom:1px solid var(--border)}
-    #aether-strategy-lesson .lesson-values li:last-child{border-bottom:0}
-    #aether-strategy-lesson .lesson-values data{white-space:nowrap}
-    #aether-strategy-lesson .lesson-values .lesson-focus{font-weight:500}
-  </style>
-  <div class="viz-controls">
-    <button class="btn" id="aether-lesson-prev" type="button" disabled>上一步</button>
-    <button class="btn btn-primary" id="aether-lesson-next" type="button">下一步</button>
-    <span id="aether-lesson-count" class="text-muted">1 / 4</span>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>储能策略入门</title>
+<style>
+/* VOICE everyday learning: plain words, one worked example carried all the way through
+   IDEA a transit route map: the strategy is a parcel travelling from the customer, through the platform and the site computer, into the devices
+   PICTURE the route with six stations in four zones, the parcel at the current stop; below each stop, what the strategy looks like there
+   COLOUR deep navy band (the proposal's navy) with mint for progress; teal = goal, red = hard limit, blue = people and platform, gold = solar
+   TYPE system Chinese sans (PingFang / YaHei), heavy titles, 17px body
+   LAYOUT laptop: title and route across the band, station panel in two columns under it; phone: route turns vertical, panel stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1a21);--ink:light-dark(#13232c,#e4eef0);--muted:light-dark(#506470,#9db2ba);--line:light-dark(#d9e4e7,#25373f);--soft:light-dark(#f0f6f4,#11252c);--card:light-dark(#ffffff,#132a32);--teal:light-dark(#11806a,#45c2a5);--red:light-dark(#b0233a,#f2738a);--blue:light-dark(#2c5eae,#80a9f0);--gold:light-dark(#b77f00,#f0c24f);--gray:light-dark(#66767f,#95a6ae);--navy:#0f2d3d;--mint:#62d4b6;--onnavy:#e9f3f1;--onnavy2:#a9c3c6}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.12;font-weight:800;text-wrap:balance}
+h3{font-size:19px;line-height:1.35;font-weight:750}
+a{color:var(--teal)}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:auto}
+.lede{max-width:46em;color:var(--muted);margin-top:12px}
+.hero{background:var(--navy);color:var(--onnavy)}
+.hero .lede{color:var(--onnavy2)}
+.route{position:relative;margin-top:22px}
+.route svg{display:block;width:100%}
+.panel{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;margin-top:18px;padding:22px;border-radius:14px;background:#163d50}
+.panel .zone{color:var(--mint);font-size:14px;font-weight:650}
+.panel h3{font-size:clamp(22px,2.6vw,28px);margin:2px 0 10px}
+.panel p{color:var(--onnavy)}
+.panel p+p{margin-top:10px}
+.spec{align-self:start;padding:16px 18px;border-radius:10px;background:#f7fbfa;color:#13232c;font-size:15.5px}
+.spec .tag{display:inline-block;margin-bottom:8px;color:#506470;font-size:13px;font-weight:650}
+.spec dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin:0}
+.spec dt{color:#506470}
+.spec dd{margin:0}
+.spec q{display:block;font-size:16.5px;line-height:1.7}
+.spec .calc{font-size:17px;line-height:1.9}
+.spec .calc b{white-space:nowrap}
+.state{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:650;background:#e7eef9;color:#2c5eae}
+.state.ok{background:#e3f4ee;color:#11806a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips a{padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--onnavy);font-size:14px;text-decoration:none}
+.chips a:hover{background:rgba(255,255,255,.2)}
+.stepper{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.stepper span{color:var(--onnavy2);font-size:15px}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.btn:hover{border-color:var(--teal)}
+.btn:focus-visible,.chips a:focus-visible,.opt:focus-visible,svg:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.btn.go{background:var(--mint);border-color:var(--mint);color:#08251d;font-weight:700}
+.hero .btn:not(.go){background:transparent;color:var(--onnavy);border-color:#4d7383}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toc{position:relative;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.toc a{flex:none;padding:6px 12px;border-radius:999px;color:var(--ink);font-size:15px;text-decoration:none}
+.toc a:hover{background:var(--soft)}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.alt{background:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:22px}
+.fig{position:relative;min-height:320px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+figure{margin:0}
+figcaption{margin-top:8px;color:var(--muted);font-size:14px}
+.roles{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.roles li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.roles b{font-size:16px}
+.roles small{display:block;color:var(--muted);font-size:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.trio div{padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.trio h3{margin-bottom:6px}
+.trio .k{font-size:14px;font-weight:700}
+.goal{color:var(--teal)}.limit{color:var(--red)}.hand{color:var(--blue)}
+.defense{display:grid;gap:8px;margin-top:18px}
+.defense div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;padding:10px 14px;border-left:4px solid var(--line);background:var(--card)}
+.defense div:nth-child(1){border-color:var(--gray)}.defense div:nth-child(2){border-color:var(--red)}.defense div:nth-child(3){border-color:var(--teal)}
+.arb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:24px;padding:22px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.arb label{display:grid;gap:4px;margin-bottom:12px;font-size:15px}
+.arb label span{display:flex;justify-content:space-between;gap:8px}
+.arb output{font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;height:32px;accent-color:var(--teal)}
+.check{display:flex!important;align-items:center;gap:10px;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--red)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.presets .btn{min-height:40px;padding:6px 12px;font-size:15px}
+.result{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1;color:var(--teal)}
+.result small{font-size:20px;font-weight:600}
+.why{margin:10px 0 16px;font-size:16px}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14.5px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line);position:relative}
+.bar i b{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--red);opacity:.85}
+.bar.req i b{background:var(--blue)}
+.bar.fin i b{background:var(--teal);opacity:1}
+.bar.bind span:first-child{font-weight:750;color:var(--red)}
+.bar em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:15px}
+.steps b{white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.seg .btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.moment{padding:18px 20px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.moment h3{margin-bottom:8px}
+.moment p+p{margin-top:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tags span{padding:3px 10px;border-radius:999px;font-size:14px;background:var(--soft)}
+.tags .r{color:var(--red)}.tags .g{color:var(--teal)}
+.faults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.faults div{padding:16px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.faults h3{margin-bottom:4px}
+dl.gloss{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:22px 0 0}
+dl.gloss div{padding:12px 0;border-bottom:1px solid var(--line)}
+dl.gloss dt{font-weight:750}
+dl.gloss dd{margin:2px 0 0;color:var(--muted);font-size:15.5px}
+dl.gloss div:target{background:var(--soft);outline:2px solid var(--teal);outline-offset:4px;border-radius:6px}
+.quiz{display:grid;gap:16px;margin-top:22px}
+.q{padding:18px 20px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.q p{font-weight:650}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opt{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.opt.right{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--bg))}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.fb{margin-top:10px;color:var(--muted);font-size:15.5px}
+.score{font-weight:700}
+footer{color:var(--muted);font-size:14px}
+svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
+@media(max-width:860px){.panel,.two,.arb{grid-template-columns:minmax(0,1fr)}.trio{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}.faults,dl.gloss{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}.roles li{grid-template-columns:minmax(0,1fr);gap:2px}.defense div{grid-template-columns:minmax(0,1fr);gap:2px}.bar{grid-template-columns:6em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band hero" id="journey">
+ <div class="wrap">
+  <h1>储能策略是怎么一步步跑起来的</h1>
+  <p class="lede">以江苏鸿博河南站为例：客户说了一句话，这句话怎样变成平台上的规则，再交给现场的 EMS 工控机，最后变成储能柜每一秒的实际动作。点“下一站”，跟着这条策略走一遍。</p>
+  <div class="route" id="route"><svg id="routeSvg" role="img" aria-label="策略的旅程：客户提需求，平台翻译成规则并试算发布，工控机生效并每秒计算，设备执行并回读"></svg></div>
+  <div class="panel" aria-live="polite">
+   <div><div class="zone" id="stZone"></div><h3 id="stTitle"></h3><div id="stText"></div><div class="chips" id="stChips"></div>
+    <div class="stepper"><button class="btn" id="prev" type="button">上一站</button><button class="btn go" id="next" type="button">下一站</button><span id="stCount"></span></div></div>
+   <div class="spec" id="stSpec"></div>
   </div>
-  <section aria-live="polite" aria-labelledby="aether-lesson-heading">
-    <h2 id="aether-lesson-heading">读取现场状态</h2>
-    <ul id="aether-lesson-values" class="lesson-values">
-      <li><span>电网电表 · 市电进口</span><data class="tabular-nums">12 kW</data></li>
-      <li><span>PCS · 储能正在放电</span><data class="tabular-nums">36 kW</data></li>
-      <li><span>BMS · 当前允许放电</span><data class="tabular-nums">最多 30 kW</data></li>
-    </ul>
-    <p id="aether-lesson-note" class="lesson-copy text-muted">EMS 把本轮有效读数整理成一份站点快照。</p>
-  </section>
-  <script>
-    (() => {
-      const root = document.getElementById('aether-strategy-lesson');
-      const previous = root.querySelector('#aether-lesson-prev');
-      const next = root.querySelector('#aether-lesson-next');
-      const counter = root.querySelector('#aether-lesson-count');
-      const heading = root.querySelector('#aether-lesson-heading');
-      const values = root.querySelector('#aether-lesson-values');
-      const note = root.querySelector('#aether-lesson-note');
-      const steps = [
-        {
-          title:'读取现场状态',
-          rows:[['电网电表 · 市电进口','12 kW'],['PCS · 储能正在放电','36 kW'],['BMS · 当前允许放电','最多 30 kW']],
-          note:'EMS 把本轮有效读数整理成一份站点快照。'
-        },
-        {
-          title:'确定请求和允许范围',
-          rows:[['值班员请求放电','60 kW'],['站点允许放电','最多 44 kW'],['BMS 允许放电','最多 30 kW']],
-          note:'电表显示市电补了 12 kW，储能补了 36 kW；保留 4 kW 市电进口后，站点最多允许放 44 kW。'
-        },
-        {
-          title:'决定本轮能下发多少',
-          rows:[['请求目标','60 kW'],['通过约束后的目标','30 kW'],['当前限制来源','BMS 放电许可']],
-          note:'EMS 下发前复核模式、数据质量和设备许可。'
-        },
-        {
-          title:'读取设备实际结果',
-          rows:[['下发给 PCS 的目标','30 kW'],['PCS 模拟实测','30 kW'],['操作结果','回读确认']],
-          note:'EMS 按约定的时间窗和容差核对实测值，并保存决策和执行记录。'
-        }
-      ];
-      let index = 0;
-      function render(){
-        const step = steps[index];
-        heading.textContent = step.title;
-        note.textContent = step.note;
-        counter.textContent = (index + 1) + ' / ' + steps.length;
-        values.replaceChildren(...step.rows.map(([label,value],i) => {
-          const row = document.createElement('li');
-          const name = document.createElement('span');
-          name.textContent = label;
-          const reading = document.createElement('data');
-          reading.value = value;
-          reading.textContent = value;
-          reading.className = 'tabular-nums' + (i === 1 ? ' lesson-focus' : '');
-          row.append(name,reading);
-          return row;
-        }));
-        previous.disabled = index === 0;
-        next.disabled = index === steps.length - 1;
-      }
-      previous.addEventListener('click', () => {if (index > 0) {index--;render();}});
-      next.addEventListener('click', () => {if (index < steps.length - 1) {index++;render();}});
-    })();
-  </script>
-</div>
+ </div>
+</header>
+<nav class="toc" aria-label="本页章节"><a href="#journey">策略的旅程</a><a href="#cast">认识角色</a><a href="#concepts">目标与红线</a><a href="#second">工控机的一秒</a><a href="#day">一天里的策略</a><a href="#safety">出问题时</a><a href="#glossary">词汇小抄</a><a href="#quiz">自测</a></nav>
+
+<section class="band" id="cast"><div class="wrap">
+ <h2>先认识站里的六个角色</h2>
+ <p class="lede">储能站里，电和信息走的是两条路。实线是电怎么流，虚线是谁在和谁说话。把电想成水，整个站就好懂了。</p>
+ <div class="two">
+  <figure><div class="fig" style="min-height:380px"><svg id="castSvg" role="img" aria-label="站内示意：电网经并网点电表接到站内，光伏、工厂负荷和储能柜挂在站内母线上；EMS 工控机读电表和储能柜，云平台通过互联网与工控机通信"></svg></div>
+   <figcaption>示意图：河南每个站有 200 kWp 光伏和一台 125 kW / 261 kWh 储能柜。</figcaption></figure>
+  <ul class="roles">
+   <li><b>电池</b><span>像一个蓄水池，存电的地方。本站能存 261 kWh。<small>剩多少电用 SOC 表示，100% 是满，0% 是空。</small></span></li>
+   <li><b>BMS 电池管理系统</b><span>像水池管理员。它知道还剩多少电，并告诉别人“此刻最多能充多快、放多快”。它说不行就是不行。</span></li>
+   <li><b>PCS 储能变流器</b><span>像水泵和闸门。真正把电充进电池、从电池放出来的设备，最大 125 kW，听 EMS 的指令。</span></li>
+   <li><b>并网点电表</b><span>像小区的总水表，装在站和电网的分界处。读数为正：站在从电网买电；为负：站在往电网送电。也叫防逆流表。</span></li>
+   <li><b>EMS 工控机</b><span>像现场调度员。每秒看一遍表，做一个决定，给 PCS 下指令。断网时也能自己按规则干活。</span></li>
+   <li><b>云平台</b><span>像总部办公室。在这里定规则、审批、发布，看报表和告警；它不替工控机做每一秒的决定。</span></li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band alt" id="concepts"><div class="wrap">
+ <h2>目标、红线、人工覆盖：用开车来理解</h2>
+ <p class="lede">“策略”这个词其实包含三种不同的东西。方案里叫目标（Objective）、硬约束（Constraint）和人工覆盖（Override）。</p>
+ <div class="trio">
+  <div><span class="k goal">策略目标</span><h3>导航建议的车速</h3><p>规则根据现场情况提出“我想放多少电、充多少电”。例：傍晚工厂用电多，放电规则建议放 44 kW。</p></div>
+  <div><span class="k limit">硬约束 · 红线</span><h3>限速牌和红灯</h3><p>不管谁的意思都不能越过。例：放电不许往电网倒送电，不许用电网的电充电池，BMS 说最多 30 kW，PCS 最大 125 kW。</p></div>
+  <div><span class="k hand">人工覆盖</span><h3>交警临时指挥</h3><p>值班员可以临时说“放 60 kW”，替代规则的建议，有效期一到就交还给规则。但交警也不能让车开进河里：红线照样管着。</p></div>
+ </div>
+ <p style="margin-top:18px">工控机每次都做同一件事：先收集“想要多少”，再看所有红线围出的“最多能给多少”，最后取能满足所有红线的那个数。这一步方案里叫“仲裁”，红线围出的范围叫“可行区间”。拖一拖下面的滑块试试。</p>
+ <div class="arb">
+  <div>
+   <div class="presets"><button class="btn" type="button" data-p="0">傍晚算例</button><button class="btn" type="button" data-p="1">用电变少</button><button class="btn" type="button" data-p="2">BMS 喊停</button><button class="btn" type="button" data-p="3">电量见底</button></div>
+   <label for="aReq"><span>想放多少（规则或值班员）<output id="oReq"></output></span><input type="range" id="aReq" min="0" max="125" step="1"></label>
+   <label for="aSite"><span>红线①　站点允许：不倒送电<output id="oSite"></output></span><input type="range" id="aSite" min="0" max="125" step="1"></label>
+   <label for="aBms"><span>红线②　BMS 允许<output id="oBms"></output></span><input type="range" id="aBms" min="0" max="125" step="1"></label>
+   <label class="check" for="aRes"><input type="checkbox" id="aRes">红线④　电量已到备电预留（要留着停电时用）</label>
+   <p style="font-size:14px;color:var(--muted)">红线③ PCS 最大 125 kW 固定不变。</p>
+  </div>
+  <div>
+   <div class="result" id="aOut"></div>
+   <p class="why" id="aWhy"></p>
+   <div class="bars" id="aBars"></div>
+  </div>
+ </div>
+ <h3 style="margin-top:28px">三道防线，从下往上</h3>
+ <div class="defense">
+  <div><b>设备自身保护</b><span>PCS、BMS、柜内急停和消防回路自己会动作，不依赖 EMS。这是最后一道，也是最硬的一道。</span></div>
+  <div><b>硬约束（红线）</b><span>EMS 每次决定前都检查，任何目标都必须落在红线以内。</span></div>
+  <div><b>策略目标</b><span>想达到的效果，比如多用光伏、少买电。只能在红线以内实现。</span></div>
+ </div>
+</div></section>
+
+<section class="band" id="second"><div class="wrap">
+ <h2>工控机的一秒钟</h2>
+ <p class="lede">傍晚的一个例子，也是技术方案里反复用到的算例。工控机每秒都把下面六步走一遍。</p>
+ <div class="two">
+  <figure><div class="seg" role="group" aria-label="下发前后"><button class="btn" type="button" data-s="0" aria-pressed="true">下发前</button><button class="btn" type="button" data-s="1" aria-pressed="false">下发 30 kW 后</button></div>
+   <div class="fig"><svg id="secSvg" role="img" aria-label="下发前后站内电流示意"></svg></div>
+   <figcaption>示意：光伏 5 kW、工厂 53 kW 是为画图假设的拆分，方案只用电表和 PCS 两个读数。</figcaption></figure>
+  <ol class="steps">
+   <li><span><b>读快照。</b>同一时刻读电表 <b>+12 kW</b>（在买电）、PCS <b>+36 kW</b>（电池在放电）、BMS 许可 <b>30 kW</b>、SOC <b>72%</b>。几个读数凑成一张“快照”，过期的读数不能用。</span></li>
+   <li><span><b>算站里真正要多少电。</b>12 + 36 = <b>48 kW</b>。意思是：如果储能不动，站里要从电网买 48 kW。这叫“净负荷”。</span></li>
+   <li><span><b>算红线。</b>站点最多放 48 − 4 = <b>44 kW</b>，留 4 kW 给电网，防止负荷一掉就倒送；BMS 只许 <b>30 kW</b>；PCS 最大 125 kW；电量没到备电预留。</span></li>
+   <li><span><b>选目标。</b>放电规则建议 44 kW；值班员要求 <b>60 kW</b>，人工覆盖优先。</span></li>
+   <li><span><b>压进红线。</b>60、44、30、125 里取能满足全部红线的值：<b>30 kW</b>，卡在 BMS。</span></li>
+   <li><span><b>下发并回读。</b>把 30 kW 写给 PCS；下一秒读回 PCS 实测 <b>30 kW</b>，电表变成 <b>+18 kW</b>：仍在买电，没有倒送。记一笔“回读确认”。</span></li>
+  </ol>
+ </div>
+</div></section>
+
+<section class="band alt" id="day"><div class="wrap">
+ <h2>一天里，策略在做什么</h2>
+ <p class="lede">同一套规则，在不同时刻会做出完全不同的动作。选一个时刻看看。</p>
+ <div class="seg" role="group" aria-label="选择时刻" id="daySeg" style="margin-top:18px"></div>
+ <div class="two">
+  <figure><div class="fig"><svg id="daySvg" role="img" aria-label="所选时刻的站内电流示意"></svg></div><figcaption>示意图，数字为演算示例。</figcaption></figure>
+  <div class="moment" id="dayText" aria-live="polite"></div>
+ </div>
+</div></section>
+
+<section class="band" id="safety"><div class="wrap">
+ <h2>出问题时，谁来兜底</h2>
+ <p class="lede">策略不是只在一切正常时才有用。下面四种情况，方案都规定了谁先动、怎么恢复。</p>
+ <div class="faults">
+  <div><h3>外网断了</h3><p>工控机照常按已经生效的版本工作，数据先存在本地；网通了再补传。平台上会显示“数据陈旧”。</p></div>
+  <div><h3>电表读数过期</h3><p>依赖电表的充放电目标立刻撤销，按签认的保守动作运行，等读数恢复且稳定后再继续。</p></div>
+  <div><h3>工控机自己死机</h3><p>工控机每秒给 PCS 发“心跳”。心跳停了超过设定时间（秒级），PCS 自己报警或停机，不会一直按旧指令放电。</p></div>
+  <div><h3>急停或消防告警</h3><p>柜内硬接线保护先动作；EMS 闭锁调度、把目标归零、点亮故障灯。BMS 下高压、跳闸这类动作属于另行签认的范围。</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="glossary"><div class="wrap">
+ <h2>词汇小抄</h2>
+ <p class="lede">在方案和平台里会反复见到这些词。上面路线图里的小标签点一下就跳到这里。</p>
+ <dl class="gloss" id="gloss"></dl>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+ <h2>自测：你能讲给别人听了吗</h2>
+ <p class="lede">六道题，点选答案马上看到解释。<span class="score" id="score"></span></p>
+ <div class="quiz" id="quizList"></div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">本页数字是技术方案 V1.14 里的演算示例和演示数据，不是现场整定值；阈值、裕度和时段都以站点签认为准。对应章节：第 6 章策略模型，第 7 章功率算法，第 8 章执行与故障，第 10.1 节发布与回执。</div></footer>
+
+<script>
+{
+const stations=[
+ {zone:0,name:'客户提需求',title:'客户用自己的话说想要什么',
+  text:['客户在《运行策略及保护策略》里写下想让储能怎么干活。这是人话，机器还不能直接执行。','注意里面已经藏着两类东西：想做的事（光伏不够时放电），和绝对不能做的事（不许用电网的电充、放电时不许倒送）。'],
+  spec:'<span class="tag">此刻策略长这样：客户原话</span><q>当光伏不足，储能放电补充，减少市电用电功率……当正向负荷功率阈值设置为 20 kW 时，实际负载功率 &gt; 20 kW，储能开始放电。</q><q style="margin-top:10px">储能不能市电充电，仅光伏在有余电且满足充电条件时充电。储能放电时，不允许逆流。</q>',
+  chips:['strategy','backfeed','nogrid']},
+ {zone:1,name:'翻译成规则',title:'工程师把人话拆成五个问题',
+  text:['在平台的“策略需求”里，工程师保留客户原话，再逐条回答：看哪些读数、什么时候开始、做多少、什么时候停、哪些红线不能碰。','回答完，就成了一条“策略实例”：一套带具体数字的规则，绑定到河南站点 01 的这台储能柜。'],
+  spec:'<span class="tag">此刻策略长这样：一条规则（ST-1-02 本地负荷放电）</span><dl><dt>看什么</dt><dd>并网点电表、PCS 实际功率、BMS 许可、SOC</dd><dt>何时开始</dt><dd>净负荷超过 20 kW，持续 60 秒</dd><dt>做多少</dt><dd>补上净负荷，给电网留 4 kW</dd><dt>何时停</dt><dd>净负荷低于 10 kW，或电量到下限</dd><dt>红线</dt><dd>不倒送、不超过 BMS 许可、不超过 PCS 125 kW</dd></dl><span class="state">60 秒、10 kW 为示例，需签认</span>',
+  chips:['instance','goal','limit','hyst']},
+ {zone:1,name:'试算与发布',title:'先试算，再审批，再打包发出',
+  text:['规则先用模拟数据“试算”：给它 12 kW、36 kW、30 kW 这样的读数，看它算出来的结果对不对。','另一个人审批通过后，平台把本站全部规则打包成一个版本，比如 R02，通过互联网发给现场工控机。此时平台只显示“已下发”：就像挂号信交给了邮局，对方还没签收。'],
+  spec:'<span class="tag">此刻策略长这样：一个版本包</span><dl><dt>版本</dt><dd>R02 · 河南站点 01</dd><dt>内容</dt><dd>本站 6 条规则和全部参数</dd><dt>附带</dt><dd>请求编号、校验值、有效期、审批人</dd></dl><span class="state">已下发：现场还在用 R01</span>',
+  chips:['version','sent']},
+ {zone:2,name:'工控机生效',title:'工控机检查无误才换版本，并回执',
+  text:['工控机收到 R02 先检查：用到的读数有没有、单位和范围对不对、目标设备在不在。通过就存进本地，在下一次计算开始时整体换成 R02，然后回一张“已生效”的回执。','平台收到回执才显示“已生效”。检查不通过就拒绝并说明原因，现场继续用 R01。之后外网断了也没关系，工控机按 R02 照常工作。'],
+  spec:'<span class="tag">此刻策略长这样：一张回执</span><dl><dt>来自</dt><dd>EMS-HN-001（河南站点 01 的工控机）</dd><dt>内容</dt><dd>R02 校验通过，已加载</dd><dt>如果失败</dt><dd>“测点绑定无效”，继续运行 R01</dd></dl><span class="state ok">已生效 R02</span>',
+  chips:['receipt','edge']},
+ {zone:2,name:'每秒计算',title:'工控机每秒做一个决定',
+  text:['规则生效后，工控机每秒走一遍：读快照，算净负荷，算红线，选目标，把目标压进红线以内。','傍晚这一秒，值班员要求放 60 kW，规则建议 44 kW，但 BMS 只许 30 kW，所以这一秒的答案是 30 kW。'],
+  spec:'<span class="tag">此刻策略长这样：一次计算</span><div class="calc">电表 <b>+12</b> ＋ PCS <b>+36</b> ＝ 净负荷 <b>48 kW</b><br>站点最多放 <b>44 kW</b>（留 4 kW）<br>BMS 只许 <b>30 kW</b><br>值班员要 <b>60 kW</b><br>结果：<b>30 kW</b>，卡在 BMS</div>',
+  chips:['snapshot','net','range','override']},
+ {zone:3,name:'设备执行',title:'PCS 执行，工控机读回来核对',
+  text:['工控机通过网线把 30 kW 写进 PCS 的功率设定。PCS 调整电力电子开关，把电池的直流电变成交流电送给工厂。','下一秒工控机读回 PCS 实测 30 kW，电表 +18 kW（仍在买电，没有倒送），才记“回读确认”。读回对不上就标“结果未知”，先查原因，不盲目重发。然后回到上一站，下一秒再来一遍。'],
+  spec:'<span class="tag">此刻策略长这样：设备上的一个数</span><dl><dt>写给 PCS</dt><dd>功率设定 0x500E ＝ 300（即 30.0 kW）</dd><dt>读回 PCS</dt><dd>实际功率 0x6039 ＝ 300</dd><dt>读回电表</dt><dd>0x016A：+18 kW，在买电</dd></dl><span class="state ok">回读确认</span>',
+  chips:['readback','watchdog']}
+];
+const zones=['客户','云平台','EMS 工控机','现场设备'];
+const gloss=[
+ ['strategy','策略','一套让储能自动干活的规则：什么时候充、什么时候放、放多少，以及哪些事绝对不能做。'],
+ ['instance','策略实例','把一种通用算法（比如“本地负荷放电”）配上具体数字、绑定到某个站的某台设备，就是一条实例。'],
+ ['goal','策略目标','规则提出的“我想充或放多少”。它只是建议，必须落在红线以内。'],
+ ['limit','硬约束（红线）','任何目标都不能越过的边界：不倒送电、不用电网充电、BMS 许可、PCS 上限、SOC 上下限、备电预留。'],
+ ['override','人工覆盖','值班员临时给的目标，替代规则建议，有有效期，到期交还；仍然受红线管。'],
+ ['range','可行区间','所有红线一起围出的“最多能充多少、最多能放多少”。最终目标就是把想要的数压进这个区间。'],
+ ['snapshot','快照','同一时刻读到的一组数：电表、PCS、BMS、SOC。读数太旧或时间对不上，就不能拿来做决定。'],
+ ['net','净负荷','电表读数加上储能正在放的电，等于“如果储能不动，站里要从电网买多少电”。负数表示光伏有多余。'],
+ ['hyst','阈值和回差','开始动作的门槛叫启动阈值，停止的门槛叫退出阈值。两者故意不一样，防止在门槛附近一会儿开一会儿关。'],
+ ['backfeed','防逆流','储能放电时，电不能倒送回电网。所以放电时总给电网留一点进口余量（例中 4 kW）。'],
+ ['nogrid','禁止市电充电','电池只能用光伏多余的电充。中午余电 50 kW、留 3 kW 余量，最多充 47 kW，不会去电网买电来充。'],
+ ['soc','SOC','电池剩余电量的百分比。BMS 报给工控机。'],
+ ['reserve','备电预留','电量降到这个百分比就不再并网放电，留着停电时用。建议 20–30%，由客户签认。'],
+ ['window','放电时段窗口','只允许自动放电在某些时段进行，比如避开电价低谷，把电留到高峰。默认全天，由客户选择。'],
+ ['version','版本','平台把一个站的全部规则打包成一个编号（R01、R02……），现场一次只运行一个版本，随时能回退。'],
+ ['sent','已下发和已生效','“已下发”只是消息发出去了；工控机检查并加载、回了回执，才算“已生效”。'],
+ ['receipt','回执','工控机告诉平台：哪个版本已经生效，或者为什么拒绝。'],
+ ['edge','边缘自治','外网断了，现场工控机照样按已生效的版本采集、计算、控制，不依赖云平台。'],
+ ['readback','回读','下发指令后再把设备的实测值读回来核对。写成功不等于做到了，读回来对得上才算数。'],
+ ['watchdog','心跳和看门狗','工控机定时给 PCS 写一个变化的数。PCS 一段时间收不到，就认为工控机出事了，自己报警或停机。'],
+ ['scope','首期和另行签认','首期是本次交付的功能；另行签认是需要柜厂确认接线和顺序后单独签、单独报价的动作，比如自动跳闸、离网切换。']
+];
+const qs=[
+ ['值班员要求放电 60 kW，站点允许 44 kW，BMS 允许 30 kW。最终放多少？',['60 kW','44 kW','30 kW','0'],2,'取能满足所有红线的最大值：30 kW，卡在 BMS 许可。人工覆盖也越不过红线。'],
+ ['平台显示“R03 已下发”。现场工控机正在运行哪个版本？',['R03','还是原来的版本','两个一起'],1,'“已下发”只代表消息发出。工控机检查并回执“已生效”之前，现场仍运行原版本。'],
+ ['中午光伏多出 50 kW，余量 3 kW，BMS 允许充 40 kW。储能充多少？',['50 kW','47 kW','40 kW'],2,'站点允许充 50 − 3 = 47 kW，BMS 只许 40 kW，取 40 kW。剩下的光伏继续上网，不会从电网买电来充。'],
+ ['外网断了，储能还按策略工作吗？',['停止工作','照常按已生效版本工作','改成人工操作'],1,'边缘自治：工控机按本地已生效的版本继续采集、计算、控制，网通后补传数据。'],
+ ['深夜工厂只用 9 kW，放电启动阈值是 20 kW。储能会放电吗？',['会，放 9 kW','不会'],1,'净负荷没到启动阈值，规则不提目标。同时这段时间是电价低谷，把电留到高峰更划算。'],
+ ['策略目标和硬约束冲突时，听谁的？',['策略目标','硬约束','看优先级'],1,'优先级只用来在几个目标之间挑一个；硬约束对所有目标都有效，永远听红线的。']
+];
+const moments=[
+ {k:'noon',label:'中午 12:00',flow:{pv:90,load:40,batt:-40,grid:-10,soc:63},title:'光伏多，储能充电',
+  p:['电表读到 −32 kW，PCS 在充 18 kW，净负荷 = −50 kW：光伏多出 50 kW。','留 3 kW 余量后最多能充 47 kW，BMS 只许充 40 kW，所以充 40 kW。多出来的约 10 kW 继续送上电网，这是允许的；绝不会反过来从电网买电充电池。'],
+  tags:[['g','光伏余电充电'],['r','禁止市电充电'],['r','BMS 充电许可']],price:'12 月中午为平段；3–5 月、9–11 月 11:00–14:00 是低谷。'},
+ {k:'eve',label:'傍晚 19:00',flow:{pv:5,load:53,batt:30,grid:18,soc:72},title:'用电高峰，储能放电',
+  p:['就是“一秒钟”里的算例：净负荷 48 kW，站点最多放 44 kW，BMS 只许 30 kW，所以放 30 kW。','放电后电表 +18 kW，站仍在从电网买电，没有倒送。'],
+  tags:[['g','本地负荷放电'],['r','防逆流'],['r','BMS 放电许可']],price:'16:00–24:00 全年是电价高峰，这时放电最值钱。'},
+ {k:'night',label:'深夜 03:00',flow:{pv:0,load:9,batt:0,grid:9,soc:40},title:'负荷小，储能待命',
+  p:['工厂只用 9 kW，没到 20 kW 的放电启动阈值，规则不提目标，储能不动，电全部从电网买。','这时是电价低谷。如果客户选择“避开低谷”的放电时段窗口，即使负荷超过阈值，自动放电也会等到平段或高峰。'],
+  tags:[['g','启动阈值'],['g','放电时段窗口']],price:'0:00–7:00 是电价低谷（3–5 月、9–11 月为 0:00–6:00）。'},
+ {k:'out',label:'突然停电',flow:{pv:0,load:0,batt:0,grid:0,soc:55,outage:true},title:'市电停了',
+  p:['低压进线和光伏总开关失电分闸，分闸信号送到工控机；PCS 报交流欠压停机，电表也断电掉线。工控机判断进入离网状态，停止并网策略并告警。','让储能接手给工厂供电（离网模式）属于另行签认的功能。备电预留保证那时电池里还有电可用。恢复并网由现场人工合闸。'],
+  tags:[['r','备电预留'],['g','离网状态识别'],['r','另行签认：离网切换']],price:'停电时电价时段不起作用。'}
+];
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const C=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- route map ---------- */
+let st=0;
+const rSvg=document.getElementById('routeSvg');
+function drawRoute(){
+ const W=rSvg.clientWidth||rSvg.parentNode.clientWidth;
+ const vert=W<640, unit=[1,2,2,1];
+ let h='';
+ if(!vert){
+  const H=200, u=(W-32)/6, y=110;
+  rSvg.setAttribute('viewBox',`0 0 ${W} ${H}`);rSvg.style.height=H+'px';
+  let start=0;
+  zones.forEach((z,i)=>{h+=`<rect x="${16+u*start+2}" y="8" width="${u*unit[i]-4}" height="${H-16}" rx="10" fill="#fff" fill-opacity="${i%2?.09:.05}"/><text x="${16+u*start+14}" y="32" fill="${C('--onnavy2')}" stroke="${C('--navy')}" font-size="14">${z}</text>`;start+=unit[i]});
+  const x=i=>16+u*(i+.5);
+  h+=`<line x1="${x(0)}" y1="${y}" x2="${x(5)}" y2="${y}" stroke="#fff" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>`;
+  if(st>0)h+=`<line x1="${x(0)}" y1="${y}" x2="${x(st)}" y2="${y}" stroke="${C('--mint')}" stroke-width="4" stroke-linecap="round"/>`;
+  stations.forEach((s,i)=>{const on=i===st,done=i<st;
+   h+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${x(i)}" cy="${y}" r="24" fill="transparent"/><circle cx="${x(i)}" cy="${y}" r="${on?15:10}" fill="${on?'#fff':done?C('--mint'):C('--navy')}" stroke="${done||on?C('--mint'):'#7f9ca6'}" stroke-width="3"/>
+   <text x="${x(i)}" y="${y+40}" text-anchor="middle" fill="${on?'#fff':C('--onnavy2')}" stroke="${C('--navy')}" font-size="${on?16:14}" font-weight="${on?700:400}">${s.name}</text></g>`});
+  h+=`<g style="transition:transform .45s ease" transform="translate(${x(st)-15},${y-58})"><rect width="30" height="36" rx="4" fill="${C('--mint')}"/><path d="M7 11h16M7 18h16M7 25h10" stroke="#0f2d3d" stroke-width="2.4" stroke-linecap="round"/></g>`;
+ }else{
+  const row=62, H=row*6+16;
+  rSvg.setAttribute('viewBox',`0 0 ${W} ${H}`);rSvg.style.height=H+'px';
+  let start=0;
+  zones.forEach((z,i)=>{h+=`<rect x="4" y="${8+row*start+2}" width="${W-8}" height="${row*unit[i]-4}" rx="10" fill="#fff" fill-opacity="${i%2?.09:.05}"/><text x="${W-14}" y="${8+row*start+24}" text-anchor="end" fill="${C('--onnavy2')}" stroke="${C('--navy')}" font-size="13">${z}</text>`;start+=unit[i]});
+  const y=i=>8+row*(i+.5);
+  h+=`<line x1="34" y1="${y(0)}" x2="34" y2="${y(5)}" stroke="#fff" stroke-opacity=".3" stroke-width="4"/>`;
+  if(st>0)h+=`<line x1="34" y1="${y(0)}" x2="34" y2="${y(st)}" stroke="${C('--mint')}" stroke-width="4"/>`;
+  stations.forEach((s,i)=>{const on=i===st,done=i<st;
+   h+=`<g data-i="${i}" style="cursor:pointer"><rect x="8" y="${y(i)-24}" width="${W-110}" height="48" fill="transparent"/><circle cx="34" cy="${y(i)}" r="${on?14:9}" fill="${on?'#fff':done?C('--mint'):C('--navy')}" stroke="${done||on?C('--mint'):'#7f9ca6'}" stroke-width="3"/>
+   <text x="60" y="${y(i)+5}" fill="${on?'#fff':C('--onnavy2')}" stroke="${C('--navy')}" font-size="${on?16:15}" font-weight="${on?700:400}">${s.name}</text></g>`});
+ }
+ rSvg.innerHTML=h;
+}
+function showStation(){
+ const s=stations[st];
+ document.getElementById('stZone').textContent=zones[s.zone];
+ document.getElementById('stTitle').textContent=s.title;
+ document.getElementById('stText').innerHTML=s.text.map(t=>`<p>${esc(t)}</p>`).join('');
+ document.getElementById('stSpec').innerHTML=s.spec;
+ document.getElementById('stChips').innerHTML=s.chips.map(id=>{const g=gloss.find(x=>x[0]===id);return `<a href="#g-${id}">${g[1]}</a>`}).join('');
+ document.getElementById('stCount').textContent=`第 ${st+1} 站，共 6 站`;
+ document.getElementById('prev').disabled=st===0;
+ document.getElementById('next').textContent=st===5?'回到“每秒计算”':'下一站';
+ drawRoute();
+}
+document.getElementById('prev').addEventListener('click',()=>{if(st>0){st--;showStation()}});
+document.getElementById('next').addEventListener('click',()=>{st=st===5?4:st+1;showStation()});
+rSvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g){st=+g.dataset.i;showStation()}});
+document.getElementById('journey').addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowRight'&&st<5){st++;showStation()}if(e.key==='ArrowLeft'&&st>0){st--;showStation()}});
+
+/* ---------- site diagram (power solid, data dashed) ---------- */
+function site(svg,f,comm){
+ const W=svg.clientWidth||svg.parentNode.clientWidth, narrow=W<560;
+ const Hp=narrow?330:300, H=comm?Hp+(narrow?130:110):Hp;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.parentNode.style.minHeight=H+'px';
+ const ink=C('--ink'),bg=C('--bg'),muted=C('--muted');
+ const P=narrow?{grid:[.5*W,.08*Hp],meter:[.5*W,.3*Hp],pv:[.17*W,.82*Hp],load:[.5*W,.82*Hp],batt:[.83*W,.82*Hp],bus:.52*Hp}
+  :{grid:[.08*W,.5*Hp],meter:[.27*W,.5*Hp],pv:[.82*W,.17*Hp],load:[.82*W,.5*Hp],batt:[.82*W,.83*Hp],bus:.47*W};
+ if(comm){P.cloud=narrow?[.25*W,Hp+70]:[.14*W,Hp+60];P.ems=narrow?[.72*W,Hp+70]:[.58*W,Hp+60]}
+ let h='';
+ const lbl=(x,y,t,anchor='middle',size=13,fill=ink,weight=400)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${fill}" stroke="${bg}">${t}</text>`;
+ const flow=(a,b,kw,color,cut,noLabel,side)=>{
+  const [x1,y1]=a,[x2,y2]=b;
+  if(cut){h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C('--red')}" stroke-width="3" stroke-dasharray="7 6"/>`;const mx=(x1+x2)/2,my=(y1+y2)/2;h+=`<path d="M${mx-8} ${my-8}L${mx+8} ${my+8}M${mx+8} ${my-8}L${mx-8} ${my+8}" stroke="${C('--red')}" stroke-width="3.5"/>`+lbl(mx+(narrow?14:0),my+(narrow?5:-14),'停电',narrow?'start':'middle',13,C('--red'),700);return}
+  if(kw===null){h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`;return}
+  const w=2+Math.min(9,Math.abs(kw)/6), idle=!kw;
+  h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${idle?muted:color}" stroke-opacity="${idle?.45:1}" stroke-width="${idle?2:w}" stroke-linecap="round"/>`;
+  if(kw){const s=kw>0?1:-1,dx=(x2-x1),dy=(y2-y1),L=Math.hypot(dx,dy),ux=dx/L*s,uy=dy/L*s,mx=(x1+x2)/2,my=(y1+y2)/2,a=7+w/2;
+   h+=`<polygon points="${mx+ux*a},${my+uy*a} ${mx-ux*a-uy*a},${my-uy*a+ux*a} ${mx-ux*a+uy*a},${my-uy*a-ux*a}" fill="${color}"/>`;
+   if(!noLabel){const left=side==='left',ox=narrow?(left?-16:16):0,oy=narrow?4:-14;h+=lbl(mx+ox,my+oy,Math.abs(kw)+' kW',narrow?(left?'end':'start'):'middle',14,ink,700)}}
+ };
+ const busPt=k=>narrow?[P[k][0],P.bus]:[P.bus,P[k][1]];
+ if(narrow)h+=`<line x1="${.12*W}" y1="${P.bus}" x2="${.88*W}" y2="${P.bus}" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`;
+ else h+=`<line x1="${P.bus}" y1="${.12*Hp}" x2="${P.bus}" y2="${.88*Hp}" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`;
+ const off=22, edge=(k,toward)=>{const [x,y]=P[k];if(narrow)return toward==='up'?[x,y-off]:[x,y+off];return toward==='left'?[x-off,y]:[x+off,y]};
+ if(narrow){flow(edge('grid','down'),edge('meter','up'),f?f.grid:null,C('--gray'),f&&f.outage);flow(edge('meter','down'),[P.meter[0],P.bus],f?f.grid:null,C('--gray'),f&&f.outage,true)}
+ else{flow(edge('grid','right'),edge('meter','left'),f?f.grid:null,C('--gray'),f&&f.outage);flow(edge('meter','right'),[P.bus,P.meter[1]],f?f.grid:null,C('--gray'),f&&f.outage,true)}
+ const br=(k,kw,color)=>narrow?flow(busPt(k),edge(k,'up'),kw,color,false,false,k==='batt'?'left':'right'):flow(busPt(k),edge(k,'left'),kw,color);
+ br('pv',f?-f.pv:null,C('--gold'));br('load',f?f.load:null,C('--ink'));br('batt',f?-f.batt:null,C('--teal'));
+ const [gx,gy]=P.grid;h+=`<path d="M${gx-12} ${gy+20}L${gx} ${gy-20}L${gx+12} ${gy+20}M${gx-8} ${gy+6}H${gx+8}M${gx-10} ${gy-6}H${gx+10}M${gx-16} ${gy-12}H${gx+16}" fill="none" stroke="${C('--gray')}" stroke-width="2.4"/>`+(narrow?lbl(gx+24,gy+5,'电网','start',13,ink,700):lbl(gx,gy+38,'电网','middle',13,ink,700));
+ const [mx,my]=P.meter;h+=`<circle cx="${mx}" cy="${my}" r="17" fill="${bg}" stroke="${ink}" stroke-width="2.2"/><path d="M${mx} ${my}L${mx+8} ${my-8}" stroke="${C('--red')}" stroke-width="2.4"/>`+lbl(narrow?mx+26:mx,narrow?my+5:my+38,'并网点电表',narrow?'start':'middle',13,ink,700);
+ const [px,py]=P.pv;h+=`<path d="M${px-20} ${py+12}L${px-12} ${py-12}H${px+20}L${px+12} ${py+12}Z" fill="${C('--gold')}" fill-opacity=".9"/><path d="M${px-16} ${py}H${px+16}M${px-4} ${py-12}L${px-8} ${py+12}M${px+6} ${py-12}L${px+2} ${py+12}" stroke="${bg}" stroke-width="1.6"/>`+lbl(px,py+34,'光伏'+(f?' '+f.pv+' kW':''),'middle',13,ink,700);
+ const [lx,ly]=P.load;h+=`<path d="M${lx-20} ${ly+14}V${ly-4}L${lx-10} ${ly-12}V${ly-4}L${lx} ${ly-12}V${ly-4}L${lx+10} ${ly-12}V${ly-20}H${lx+18}V${ly+14}Z" fill="${C('--ink')}" fill-opacity=".85"/>`+lbl(lx,ly+34,'工厂负荷'+(f?' '+f.load+' kW':''),'middle',13,ink,700);
+ const [bx,by]=P.batt,soc=f?f.soc:70;h+=`<rect x="${bx-18}" y="${by-20}" width="36" height="40" rx="4" fill="${bg}" stroke="${C('--teal')}" stroke-width="2.4"/><rect x="${bx-13}" y="${by+15-30*soc/100}" width="26" height="${30*soc/100}" rx="2" fill="${C('--teal')}" fill-opacity=".8"/>`+lbl(bx,by+36,'储能柜'+(f?' SOC '+soc+'%':''),'middle',13,ink,700);
+ if(!f&&!narrow)h+=lbl(bx,by+52,'PCS + BMS + 电池','middle',12,muted);
+ if(comm){
+  const [ex,ey]=P.ems,[cx,cy]=P.cloud,dash=(a,b,t,dx,dy,k=.5,anchor='middle')=>{h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C('--blue')}" stroke-width="2" stroke-dasharray="6 5"/>`+(narrow?'':lbl(a[0]+(b[0]-a[0])*k+dx,a[1]+(b[1]-a[1])*k+dy,t,anchor,12,C('--blue')))};
+  dash([ex,ey-18],[mx,my+18],'RS485 读电表',-10,0,.72,'end');dash([ex+10,ey-18],[bx-22,by],'网线 / RS485',12,12,.3,'start');dash([cx+38,cy],[ex-46,ey],'互联网 · 加密',0,-8);
+  h+=`<rect x="${ex-46}" y="${ey-18}" width="92" height="36" rx="8" fill="${C('--blue')}"/><text x="${ex}" y="${ey+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">EMS 工控机</text>`;
+  h+=`<path d="M${cx-30} ${cy+14}h60a14 14 0 0 0 0-28a20 20 0 0 0-38-6a15 15 0 0 0-22 34z" fill="${bg}" stroke="${C('--blue')}" stroke-width="2.2"/>`+lbl(cx,cy+34,'云平台','middle',13,ink,700);
+ }
+ svg.innerHTML=h;
+}
+
+/* ---------- arbiter ---------- */
+const presets=[[60,44,30,false],[60,12,30,false],[60,44,0,false],[60,44,30,true]];
+const A=id=>document.getElementById(id);
+function arb(){
+ const req=+A('aReq').value,s=+A('aSite').value,b=+A('aBms').value,res=A('aRes').checked;
+ A('oReq').textContent=req+' kW';A('oSite').textContent=s+' kW';A('oBms').textContent=b+' kW';
+ const lims=[['站点允许',s],['BMS 允许',b],['PCS 最大',125],['备电预留',res?0:null]].filter(x=>x[1]!==null);
+ const cap=Math.min(...lims.map(x=>x[1])),fin=Math.min(req,cap),bind=req<=cap?null:lims.find(x=>x[1]===cap)[0];
+ A('aOut').innerHTML=fin+'<small> kW</small>';
+ A('aWhy').textContent=bind?`想放 ${req} kW，但红线“${bind}”只给 ${cap} kW，所以这一秒放 ${fin} kW。`:`想放的 ${req} kW 在所有红线以内，照做。`;
+ const row=(n,v,cls)=>`<div class="bar ${cls}"><span>${n}</span><i><b style="width:${v/125*100}%"></b></i><em>${v} kW</em></div>`;
+ A('aBars').innerHTML=row('想放多少',req,'req')+lims.map(([n,v])=>row(n,v,n===bind?'bind':'')).join('')+row('最终放电',fin,'fin');
+}
+['aReq','aSite','aBms','aRes'].forEach(id=>A(id).addEventListener('input',arb));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.p];A('aReq').value=p[0];A('aSite').value=p[1];A('aBms').value=p[2];A('aRes').checked=p[3];arb()}));
+A('aReq').value=60;A('aSite').value=44;A('aBms').value=30;arb();
+
+/* ---------- one second ---------- */
+let sec=0;const secFlows=[{pv:5,load:53,batt:36,grid:12,soc:72},{pv:5,load:53,batt:30,grid:18,soc:72}];
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{sec=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));site(A('secSvg'),secFlows[sec])}));
+
+/* ---------- a day ---------- */
+let mo=1;
+A('daySeg').innerHTML=moments.map((m,i)=>`<button class="btn" type="button" data-m="${i}" aria-pressed="${i===mo}">${m.label}</button>`).join('');
+function day(){
+ const m=moments[mo];
+ A('dayText').innerHTML=`<h3>${m.title}</h3>${m.p.map(t=>`<p>${esc(t)}</p>`).join('')}<p style="color:var(--muted);font-size:15px">电价时段：${esc(m.price)}</p><div class="tags">${m.tags.map(([c,t])=>`<span class="${c}">${esc(t)}</span>`).join('')}</div>`;
+ site(A('daySvg'),m.flow);
+}
+A('daySeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mo=+b.dataset.m;A('daySeg').querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));day()});
+
+/* ---------- glossary & quiz ---------- */
+A('gloss').innerHTML=gloss.map(([id,t,d])=>`<div id="g-${id}"><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+const answered={};
+A('quizList').innerHTML=qs.map(([q,opts],i)=>`<div class="q"><p>${i+1}. ${q}</p><div class="opts">${opts.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><div class="fb" id="fb${i}"></div></div>`).join('');
+function score(){const n=Object.keys(answered).length,ok=Object.values(answered).filter(Boolean).length;A('score').textContent=n?`　已答 ${n} / 6，答对 ${ok}。`:''}
+A('quizList').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.o,[, ,right,why]=qs[i];
+ b.parentNode.querySelectorAll('.opt').forEach(x=>{x.classList.remove('right','wrong');if(+x.dataset.o===right)x.classList.add('right')});
+ if(j!==right)b.classList.add('wrong');
+ A('fb'+i).textContent=(j===right?'答对了。':'再想想：')+why;answered[i]=j===right;score()});
+
+/* ---------- draw everything ---------- */
+const redraw=()=>{drawRoute();site(A('castSvg'),null,true);site(A('secSvg'),secFlows[sec]);site(A('daySvg'),moments[mo].flow)};
+showStation();day();redraw();
+const widths=new Map();
+const ro=new ResizeObserver(es=>{let changed=false;for(const e of es){const w=Math.round(e.contentRect.width);if(widths.get(e.target)!==w){widths.set(e.target,w);changed=true}}if(changed)redraw()});
+[A('route'),A('castSvg').parentNode,A('secSvg').parentNode,A('daySvg').parentNode].forEach(el=>ro.observe(el));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+</body>
+</html>

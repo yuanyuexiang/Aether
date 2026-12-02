@@ -11,7 +11,7 @@ This repository holds documents, not software. It has no build, lint, or test su
 | `Aether_EMS_江苏鸿博_储能软件与管理平台技术方案_客户版.docx` | Source of record for the proposal |
 | `Aether_EMS_江苏鸿博_储能软件与管理平台技术方案_客户版.html` | Hand-maintained web/print rendering of the same proposal, kept in sync paragraph by paragraph |
 | `Aether_工商业储能EMS厂商技术调研报告.html` | Internal vendor research (2026-11-26) behind the design choices in the proposal |
-| `work/ems-strategy-lesson.html` | Interactive 4-step walkthrough of the worked example (see below) |
+| `work/ems-strategy-lesson.html` | Plain-language interactive lesson for non-specialists (see below) |
 
 Also tracked:
 - `通讯协议及策略/`: vendor protocol PDFs, one subfolder per vendor and role, plus `运行策略及保护策略.doc`. `安科瑞 计量装置/` and `安科瑞 防逆流装置/` hold the same DTSD1352 V2.19 manual under the same filename.
@@ -70,7 +70,7 @@ The proposal HTML is about 3.3 MB because its 8 images are inlined as base64 `da
 - **Site rules:** 防逆流 (no export) and 禁止市电充电 (charging only from PV surplus). Any new strategy mode must respect both.
 - **Canonical worked example:**
   - Inputs: `Pgrid 12 + Pb 36 → N 48 kW`. With `Md 4`, `Dsite 44`. With BMS limit 30, a manual request of 60 kW yields a 30 kW target, BMS-limited.
-  - It is repeated in §6.1 多实例决策和执行反馈, §7 双向约束与输出, §9 回放与验算, §10.2 验收用例, A.1, A.2, B.4, all four steps of `work/ems-strategy-lesson.html`, and `policySites` in `ems-demo/index.html`. Changing a number means changing all of them.
+  - It is repeated in §6.1 多实例决策和执行反馈, §7 双向约束与输出, §9 回放与验算, §10.2 验收用例, A.1, A.2, B.4, `work/ems-strategy-lesson.html` (stations 3–6, the 傍晚算例 arbiter preset, the 工控机的一秒钟 section, the 傍晚 moment and quiz 1), and `policySites` in `ems-demo/index.html`. Changing a number means changing all of them.
   - §7 also has a charging case (`−32/−18 → N −50`, `Mc 3`, BMS 40 → −40 kW).
 - **Scope boundary (§1.1):** every clause of `运行策略及保护策略.doc` is mapped to 首期 or 另行签认 to match `江苏鸿博 EMS 首期工作量与报价评估.docx`. Off-grid switching, breaker trips (DO4/DO5), BMS high-voltage writes (register 3000), fire-linked writes and Huawei PV curtailment are 另行签认. A scope change means updating §1.1, the affected sections (§4 I/O, §8, §8.2) and the quote together.
 - **Strategy additions (V1.14, §7 and §1.1 rows marked 方案补充):**
@@ -90,7 +90,10 @@ The proposal HTML is about 3.3 MB because its 8 images are inlined as base64 `da
   - Its two inline base64 images (logo, product photo) sit on very long lines. Edit around them.
   - The 演示场景 panel (演示主持人 only) injects the §12 fault scenarios, and their effects propagate to every page.
   - Device readings cite the §5 registers. I/O rows and protection linkage carry 首期 / 另行签认 labels that must follow §1.1.
-- `work/ems-strategy-lesson.html` is a bare `<div>` fragment with no `<html>` or `<head>`. Its CSS relies on host-page variables (`--font-size-base`, `--border`) and a `.tabular-nums` class. It renders unstyled if opened on its own, so embed it in a host page or define those variables when previewing.
+- `work/ems-strategy-lesson.html` is a standalone, self-contained page (no external files) that teaches a layperson how a strategy travels: customer words → rule on the platform → trial, approval and versioned release → EMS validates and acknowledges → one-second decision cycle → PCS write and readback.
+  - It also explains goal / hard constraint / manual override (driving analogy plus a slider arbiter), the six roles in the site, four moments of a day, fallbacks, a glossary and a quiz.
+  - Its terms and numbers must stay consistent with the proposal (V1.14 concepts such as 备电预留 and 放电时段窗口 included).
+  - It is also published as a private claude.ai artifact titled 储能策略入门. Republish after editing the file.
 
 ## Commits
 
