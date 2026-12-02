@@ -70,7 +70,7 @@ The proposal HTML is about 3.3 MB because its 8 images are inlined as base64 `da
 - **Site rules:** 防逆流 (no export) and 禁止市电充电 (charging only from PV surplus). Any new strategy mode must respect both.
 - **Canonical worked example:**
   - Inputs: `Pgrid 12 + Pb 36 → N 48 kW`. With `Md 4`, `Dsite 44`. With BMS limit 30, a manual request of 60 kW yields a 30 kW target, BMS-limited.
-  - It is repeated in §6.1 多实例决策和执行反馈, §7 双向约束与输出, §9 回放与验算, §10.2 验收用例, A.1, A.2, B.4, `work/ems-strategy-lesson.html` (stations 3–6, the 傍晚算例 arbiter preset, the 工控机的一秒钟 section, the 傍晚 moment and quiz 1), and `policySites` in `ems-demo/index.html`. Changing a number means changing all of them.
+  - It is repeated in §6.1 多实例决策和执行反馈, §7 双向约束与输出, §9 回放与验算, §10.2 验收用例, A.1, A.2, B.4, `work/ems-strategy-lesson.html` (every number there is computed from the `D` object at the top of its script; customer quotes stay literal), and `policySites` in `ems-demo/index.html`. Changing a number means changing all of them.
   - §7 also has a charging case (`−32/−18 → N −50`, `Mc 3`, BMS 40 → −40 kW).
 - **Scope boundary (§1.1):** every clause of `运行策略及保护策略.doc` is mapped to 首期 or 另行签认 to match `江苏鸿博 EMS 首期工作量与报价评估.docx`. Off-grid switching, breaker trips (DO4/DO5), BMS high-voltage writes (register 3000), fire-linked writes and Huawei PV curtailment are 另行签认. A scope change means updating §1.1, the affected sections (§4 I/O, §8, §8.2) and the quote together.
 - **Strategy additions (V1.14, §7 and §1.1 rows marked 方案补充):**
@@ -92,6 +92,8 @@ The proposal HTML is about 3.3 MB because its 8 images are inlined as base64 `da
   - Device readings cite the §5 registers. I/O rows and protection linkage carry 首期 / 另行签认 labels that must follow §1.1.
 - `work/ems-strategy-lesson.html` is a standalone, self-contained page (no external files) that teaches a layperson how a strategy travels: customer words → rule on the platform → trial, approval and versioned release → EMS validates and acknowledges → one-second decision cycle → PCS write and readback.
   - It also explains goal / hard constraint / manual override (driving analogy plus a slider arbiter), the six roles in the site, four moments of a day, fallbacks, a glossary and a quiz.
+  - Each station has a collapsible 工程师视角 with the record at that step: requirement entry, strategy instance, `config/desired` package, `config/reported` receipt, snapshot and decision, Modbus frames and command record. Field names come from §6.1, §10.1 and §10.2 and the demo's `policyTypes`. The page marks them 示意格式 (schemas/ freezes the real format), so don't invent new field names there.
+  - The 线上的一个数 section (links table plus a register decoder with Modbus TCP/RTU frames and CRC) and the 参数字典 section (55 rows in four layers: 设备点表 / 站点档案 / 策略参数 / 运行数据) cite registers, scaling and data types from [15]–[18]. Re-check them against the PDFs before changing them. Comm settings such as CT 100, meter address 1 and 832 V are labelled 示例 or 待… in the page.
   - Its terms and numbers must stay consistent with the proposal (V1.14 concepts such as 备电预留 and 放电时段窗口 included).
   - It is also published as a private claude.ai artifact titled 储能策略入门. Republish after editing the file.
 

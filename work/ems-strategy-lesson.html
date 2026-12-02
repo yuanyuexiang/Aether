@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>储能策略入门</title>
 <style>
-/* VOICE everyday learning: plain words, one worked example carried all the way through
+/* VOICE everyday learning: plain words first, the real data one click below; one worked example carried all the way through
    IDEA a transit route map: the strategy is a parcel travelling from the customer, through the platform and the site computer, into the devices
-   PICTURE the route with six stations in four zones, the parcel at the current stop; below each stop, what the strategy looks like there
-   COLOUR deep navy band (the proposal's navy) with mint for progress; teal = goal, red = hard limit, blue = people and platform, gold = solar
-   TYPE system Chinese sans (PingFang / YaHei), heavy titles, 17px body
-   LAYOUT laptop: title and route across the band, station panel in two columns under it; phone: route turns vertical, panel stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1a21);--ink:light-dark(#13232c,#e4eef0);--muted:light-dark(#506470,#9db2ba);--line:light-dark(#d9e4e7,#25373f);--soft:light-dark(#f0f6f4,#11252c);--card:light-dark(#ffffff,#132a32);--teal:light-dark(#11806a,#45c2a5);--red:light-dark(#b0233a,#f2738a);--blue:light-dark(#2c5eae,#80a9f0);--gold:light-dark(#b77f00,#f0c24f);--gray:light-dark(#66767f,#95a6ae);--navy:#0f2d3d;--mint:#62d4b6;--onnavy:#e9f3f1;--onnavy2:#a9c3c6}
+   PICTURE the route with six stations in four zones; under each stop, the plain card and an "engineer view" with the actual record or bytes
+   COLOUR deep navy band (the proposal's navy) with mint for progress; teal = goal, red = hard limit, blue = people and platform, gold = data bytes and solar
+   TYPE system Chinese sans (PingFang / YaHei), heavy titles, 17px body; monospace only for records, registers and bytes
+   LAYOUT laptop: route across the band, station panel in two columns, engineer view full width under it; phone: route turns vertical, everything stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1a21);--ink:light-dark(#13232c,#e4eef0);--muted:light-dark(#506470,#9db2ba);--line:light-dark(#d9e4e7,#25373f);--soft:light-dark(#f0f6f4,#11252c);--card:light-dark(#ffffff,#132a32);--teal:light-dark(#11806a,#45c2a5);--red:light-dark(#b0233a,#f2738a);--blue:light-dark(#2c5eae,#80a9f0);--gold:light-dark(#9a6a00,#f0c24f);--gray:light-dark(#66767f,#95a6ae);--navy:#0f2d3d;--mint:#62d4b6;--onnavy:#e9f3f1;--onnavy2:#a9c3c6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}
+h1,h2,h3,h4,p{margin:0}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.08;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
 h2{font-size:clamp(26px,3.4vw,36px);line-height:1.12;font-weight:800;text-wrap:balance}
 h3{font-size:19px;line-height:1.35;font-weight:750}
@@ -52,10 +53,46 @@ a{color:var(--teal)}
 button{font:inherit;cursor:pointer}
 .btn{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 .btn:hover{border-color:var(--teal)}
-.btn:focus-visible,.chips a:focus-visible,.opt:focus-visible,svg:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.btn:focus-visible,.chips a:focus-visible,.opt:focus-visible,svg:focus-visible,summary:focus-visible,.layers button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 .btn.go{background:var(--mint);border-color:var(--mint);color:#08251d;font-weight:700}
 .hero .btn:not(.go){background:transparent;color:var(--onnavy);border-color:#4d7383}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/* engineer view: always dark, it sits inside the navy band */
+.eng{margin-top:14px;border-radius:14px;background:#0a2230;border:1px solid #2a5366;color-scheme:dark;--ink:#e4eef0;--muted:#9db2ba;--line:#2f4b58;--gold:#f0c24f;--teal:#45c2a5;--blue:#80a9f0;--gray:#95a6ae;--red:#f2738a;color:var(--ink)}
+.eng>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:52px;padding:10px 18px;cursor:pointer;list-style:none;color:var(--mint);font-weight:700}
+.eng>summary::-webkit-details-marker{display:none}
+.eng>summary::before{content:"";width:9px;height:9px;margin-right:2px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+.eng[open]>summary::before{transform:rotate(45deg)}
+.eng>summary small{font-weight:400;font-size:14px;color:var(--muted)}
+.engBody{padding:0 18px 20px}
+.engBody h4{margin:14px 0 4px;font-size:16px;color:#fff}
+.engLead{max-width:62em;color:var(--muted);font-size:15px}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:650;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+.topic{display:inline-block;margin:8px 0 0;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.07);font:13.5px/1.5 var(--mono);overflow-wrap:anywhere}
+.code{margin-top:8px;padding:12px 14px;border-radius:10px;background:#061823;overflow-x:auto;font:13.5px/1.7 var(--mono)}
+.code i{font-style:normal}.code .k{color:#7fe0c4}.code .s{color:#f3d28b}.code .n{color:#a9cbff}.code .b{color:#f2a3b3}
+.ln{display:flex;flex-wrap:wrap;column-gap:1.4em}
+.ln code{font:inherit;white-space:pre;color:#cfe0e3}
+.ln .nt{color:#86a8b2;font:13px/1.7 "PingFang SC","Microsoft YaHei",sans-serif}
+.ln .nt::before{content:"// "}
+.where{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;margin:14px 0 0;font-size:14.5px}
+.where dt{color:var(--muted)}
+.where dd{margin:0}
+/* bytes on the wire, shared by the engineer view and the decoder */
+.frame{margin-top:12px}
+.ft{margin-bottom:5px;font-size:14px;font-weight:650}
+.bytes{display:flex;flex-wrap:wrap;gap:6px 8px}
+.grp{display:grid;justify-items:center;gap:2px}
+.grp b{padding:3px 7px;border-radius:6px;font:600 14px/1.35 var(--mono);white-space:nowrap;background:color-mix(in srgb,var(--gray) 20%,transparent)}
+.grp small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.grp.f b{background:color-mix(in srgb,var(--blue) 28%,transparent)}
+.grp.r b{background:color-mix(in srgb,var(--teal) 26%,transparent)}
+.grp.d b{background:color-mix(in srgb,var(--gold) 34%,transparent)}
+.grp.c b{background:transparent;outline:1px dashed var(--gray);outline-offset:-1px;color:var(--muted)}
+.fn{margin-top:4px;font-size:13.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:3px;vertical-align:-1px;background:color-mix(in srgb,var(--gray) 30%,transparent)}
+.legend .f::before{background:color-mix(in srgb,var(--blue) 40%,transparent)}.legend .r::before{background:color-mix(in srgb,var(--teal) 40%,transparent)}.legend .d::before{background:color-mix(in srgb,var(--gold) 50%,transparent)}.legend .c::before{background:transparent;outline:1px dashed var(--gray)}
 .toc{position:relative;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
 .toc a{flex:none;padding:6px 12px;border-radius:999px;color:var(--ink);font-size:15px;text-decoration:none}
 .toc a:hover{background:var(--soft)}
@@ -78,11 +115,12 @@ figcaption{margin-top:8px;color:var(--muted);font-size:14px}
 .defense{display:grid;gap:8px;margin-top:18px}
 .defense div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;padding:10px 14px;border-left:4px solid var(--line);background:var(--card)}
 .defense div:nth-child(1){border-color:var(--gray)}.defense div:nth-child(2){border-color:var(--red)}.defense div:nth-child(3){border-color:var(--teal)}
-.arb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:24px;padding:22px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.arb label{display:grid;gap:4px;margin-bottom:12px;font-size:15px}
-.arb label span{display:flex;justify-content:space-between;gap:8px}
-.arb output{font-weight:700;white-space:nowrap}
+.arb,.dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:24px;padding:22px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.arb label,.dec label{display:grid;gap:4px;margin-bottom:12px;font-size:15px}
+.arb label span,.dec label span{display:flex;justify-content:space-between;gap:8px}
+.arb output,.dec output{font-weight:700;white-space:nowrap}
 input[type=range]{width:100%;height:32px;accent-color:var(--teal)}
+select{min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
 .check{display:flex!important;align-items:center;gap:10px;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--red)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -104,6 +142,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--teal)}
 .steps b{white-space:nowrap}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .seg .btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg.small .btn{min-height:40px;padding:6px 12px;font-size:15px}
 .moment{padding:18px 20px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .moment h3{margin-bottom:8px}
 .moment p+p{margin-top:8px}
@@ -113,6 +152,45 @@ input[type=range]{width:100%;height:32px;accent-color:var(--teal)}
 .faults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
 .faults div{padding:16px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .faults h3{margin-bottom:4px}
+.mono{font-family:var(--mono);font-size:.92em}
+/* tables: links and parameter dictionary; rows turn into cards on phones */
+.tbl{width:100%;margin-top:14px;border-collapse:collapse;font-size:15px}
+.tbl th{padding:8px 10px;border-bottom:2px solid var(--line);color:var(--muted);font-size:13.5px;font-weight:650;text-align:left;vertical-align:bottom}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td:first-child{font-weight:700}
+.tbl tr[hidden]{display:none}
+@media(max-width:760px){.tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block}.tbl tr{padding:10px 0;border-bottom:1px solid var(--line)}.tbl td{padding:2px 0;border:0}.tbl td[data-l]::before{content:attr(data-l) "：";color:var(--muted);font-size:13.5px}}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pipe div{padding:10px;border-radius:10px;background:var(--soft)}
+.pipe span{display:block;color:var(--muted);font-size:13px}
+.pipe b{display:block;font:700 17px/1.35 var(--mono);overflow-wrap:anywhere}
+.pipe small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.info{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;margin:14px 0 0;font-size:14.5px}
+.info dt{color:var(--muted)}
+.info dd{margin:0}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.quick .btn{min-height:38px;padding:5px 11px;font-size:14.5px}
+.oops{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.oops li{padding:8px 12px;border-left:4px solid var(--red);background:color-mix(in srgb,var(--red) 7%,var(--card));font-size:14.5px}
+.oops b{color:var(--red)}
+.oops small{display:block;color:var(--muted);font-size:13.5px}
+.dec h4{margin:16px 0 4px;font-size:16px}
+.layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.layers button{display:block;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14.5px;line-height:1.55;text-align:left}
+.layers button:hover{border-color:var(--teal)}
+.layers button[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
+.layers b{display:block;margin-bottom:6px;font-size:17px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 8px}
+.kv span:nth-child(odd){color:var(--muted)}
+.lt{display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:3px;vertical-align:0}
+.lt.dev{background:var(--blue)}.lt.site{background:var(--gold)}.lt.str{background:var(--teal)}.lt.run{background:var(--gray)}
+.dictNote{margin-top:14px;color:var(--muted);font-size:15px}
+.st{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:650;white-space:nowrap}
+.st.ok{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal)}
+.st.ex{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold)}
+.st.tbd{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.st.rt{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)}
+.st.sep{background:color-mix(in srgb,var(--gray) 20%,transparent);color:var(--gray)}
 dl.gloss{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:22px 0 0}
 dl.gloss div{padding:12px 0;border-bottom:1px solid var(--line)}
 dl.gloss dt{font-weight:750}
@@ -129,8 +207,9 @@ dl.gloss div:target{background:var(--soft);outline:2px solid var(--teal);outline
 .score{font-weight:700}
 footer{color:var(--muted);font-size:14px}
 svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
-@media(max-width:860px){.panel,.two,.arb{grid-template-columns:minmax(0,1fr)}.trio{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){body{font-size:16px}.faults,dl.gloss{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}.roles li{grid-template-columns:minmax(0,1fr);gap:2px}.defense div{grid-template-columns:minmax(0,1fr);gap:2px}.bar{grid-template-columns:6em minmax(0,1fr) 4em}}
+@media(max-width:960px){.layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.panel,.two,.arb,.dec{grid-template-columns:minmax(0,1fr)}.trio{grid-template-columns:minmax(0,1fr)}.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){body{font-size:16px}.faults,dl.gloss,.layers{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}.engBody{padding:0 12px 16px}.code{padding:10px}.roles li{grid-template-columns:minmax(0,1fr);gap:2px}.defense div{grid-template-columns:minmax(0,1fr);gap:2px}.bar{grid-template-columns:6em minmax(0,1fr) 4em}.where,.info{grid-template-columns:minmax(0,1fr);gap:0}.where dd,.info dd{margin-bottom:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -138,27 +217,28 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 <header class="band hero" id="journey">
  <div class="wrap">
   <h1>储能策略是怎么一步步跑起来的</h1>
-  <p class="lede">以江苏鸿博河南站为例：客户说了一句话，这句话怎样变成平台上的规则，再交给现场的 EMS 工控机，最后变成储能柜每一秒的实际动作。点“下一站”，跟着这条策略走一遍。</p>
+  <p class="lede">以江苏鸿博河南站为例：客户说了一句话，这句话怎样变成平台上的规则，再交给现场的 EMS 工控机，最后变成储能柜每一秒的实际动作。点“下一站”，跟着这条策略走一遍。每一站下面都能展开“工程师视角”，看这一步在系统里实际存成什么样、线上传的是哪些字节。</p>
   <div class="route" id="route"><svg id="routeSvg" role="img" aria-label="策略的旅程：客户提需求，平台翻译成规则并试算发布，工控机生效并每秒计算，设备执行并回读"></svg></div>
   <div class="panel" aria-live="polite">
    <div><div class="zone" id="stZone"></div><h3 id="stTitle"></h3><div id="stText"></div><div class="chips" id="stChips"></div>
     <div class="stepper"><button class="btn" id="prev" type="button">上一站</button><button class="btn go" id="next" type="button">下一站</button><span id="stCount"></span></div></div>
    <div class="spec" id="stSpec"></div>
   </div>
+  <details class="eng" id="eng"><summary>工程师视角<small id="engSum"></small></summary><div class="engBody" id="engBody"></div></details>
  </div>
 </header>
-<nav class="toc" aria-label="本页章节"><a href="#journey">策略的旅程</a><a href="#cast">认识角色</a><a href="#concepts">目标与红线</a><a href="#second">工控机的一秒</a><a href="#day">一天里的策略</a><a href="#safety">出问题时</a><a href="#glossary">词汇小抄</a><a href="#quiz">自测</a></nav>
+<nav class="toc" aria-label="本页章节"><a href="#journey">策略的旅程</a><a href="#cast">认识角色</a><a href="#concepts">目标与红线</a><a href="#second">工控机的一秒</a><a href="#wire">线上的一个数</a><a href="#dict">参数字典</a><a href="#day">一天里的策略</a><a href="#safety">出问题时</a><a href="#glossary">词汇小抄</a><a href="#quiz">自测</a></nav>
 
 <section class="band" id="cast"><div class="wrap">
  <h2>先认识站里的六个角色</h2>
  <p class="lede">储能站里，电和信息走的是两条路。实线是电怎么流，虚线是谁在和谁说话。把电想成水，整个站就好懂了。</p>
  <div class="two">
   <figure><div class="fig" style="min-height:380px"><svg id="castSvg" role="img" aria-label="站内示意：电网经并网点电表接到站内，光伏、工厂负荷和储能柜挂在站内母线上；EMS 工控机读电表和储能柜，云平台通过互联网与工控机通信"></svg></div>
-   <figcaption>示意图：河南每个站有 200 kWp 光伏和一台 125 kW / 261 kWh 储能柜。</figcaption></figure>
+   <figcaption>示意图：河南每个站有 <span data-v="pvKwp">200</span> kWp 光伏和一台 <span data-v="pcsKw">125</span> kW / <span data-v="kwh">261</span> kWh 储能柜。</figcaption></figure>
   <ul class="roles">
-   <li><b>电池</b><span>像一个蓄水池，存电的地方。本站能存 261 kWh。<small>剩多少电用 SOC 表示，100% 是满，0% 是空。</small></span></li>
+   <li><b>电池</b><span>像一个蓄水池，存电的地方。本站能存 <span data-v="kwh">261</span> kWh。<small>剩多少电用 SOC 表示，100% 是满，0% 是空。</small></span></li>
    <li><b>BMS 电池管理系统</b><span>像水池管理员。它知道还剩多少电，并告诉别人“此刻最多能充多快、放多快”。它说不行就是不行。</span></li>
-   <li><b>PCS 储能变流器</b><span>像水泵和闸门。真正把电充进电池、从电池放出来的设备，最大 125 kW，听 EMS 的指令。</span></li>
+   <li><b>PCS 储能变流器</b><span>像水泵和闸门。真正把电充进电池、从电池放出来的设备，最大 <span data-v="pcsKw">125</span> kW，听 EMS 的指令。</span></li>
    <li><b>并网点电表</b><span>像小区的总水表，装在站和电网的分界处。读数为正：站在从电网买电；为负：站在往电网送电。也叫防逆流表。</span></li>
    <li><b>EMS 工控机</b><span>像现场调度员。每秒看一遍表，做一个决定，给 PCS 下指令。断网时也能自己按规则干活。</span></li>
    <li><b>云平台</b><span>像总部办公室。在这里定规则、审批、发布，看报表和告警；它不替工控机做每一秒的决定。</span></li>
@@ -170,9 +250,9 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
  <h2>目标、红线、人工覆盖：用开车来理解</h2>
  <p class="lede">“策略”这个词其实包含三种不同的东西。方案里叫目标（Objective）、硬约束（Constraint）和人工覆盖（Override）。</p>
  <div class="trio">
-  <div><span class="k goal">策略目标</span><h3>导航建议的车速</h3><p>规则根据现场情况提出“我想放多少电、充多少电”。例：傍晚工厂用电多，放电规则建议放 44 kW。</p></div>
-  <div><span class="k limit">硬约束 · 红线</span><h3>限速牌和红灯</h3><p>不管谁的意思都不能越过。例：放电不许往电网倒送电，不许用电网的电充电池，BMS 说最多 30 kW，PCS 最大 125 kW。</p></div>
-  <div><span class="k hand">人工覆盖</span><h3>交警临时指挥</h3><p>值班员可以临时说“放 60 kW”，替代规则的建议，有效期一到就交还给规则。但交警也不能让车开进河里：红线照样管着。</p></div>
+  <div><span class="k goal">策略目标</span><h3>导航建议的车速</h3><p>规则根据现场情况提出“我想放多少电、充多少电”。例：傍晚工厂用电多，放电规则建议放 <span data-v="dsite">44</span> kW。</p></div>
+  <div><span class="k limit">硬约束 · 红线</span><h3>限速牌和红灯</h3><p>不管谁的意思都不能越过。例：放电不许往电网倒送电，不许用电网的电充电池，BMS 说最多 <span data-v="dbms">30</span> kW，PCS 最大 <span data-v="pcsKw">125</span> kW。</p></div>
+  <div><span class="k hand">人工覆盖</span><h3>交警临时指挥</h3><p>值班员可以临时说“放 <span data-v="req">60</span> kW”，替代规则的建议，有效期一到就交还给规则。但交警也不能让车开进河里：红线照样管着。</p></div>
  </div>
  <p style="margin-top:18px">工控机每次都做同一件事：先收集“想要多少”，再看所有红线围出的“最多能给多少”，最后取能满足所有红线的那个数。这一步方案里叫“仲裁”，红线围出的范围叫“可行区间”。拖一拖下面的滑块试试。</p>
  <div class="arb">
@@ -182,7 +262,7 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
    <label for="aSite"><span>红线①　站点允许：不倒送电<output id="oSite"></output></span><input type="range" id="aSite" min="0" max="125" step="1"></label>
    <label for="aBms"><span>红线②　BMS 允许<output id="oBms"></output></span><input type="range" id="aBms" min="0" max="125" step="1"></label>
    <label class="check" for="aRes"><input type="checkbox" id="aRes">红线④　电量已到备电预留（要留着停电时用）</label>
-   <p style="font-size:14px;color:var(--muted)">红线③ PCS 最大 125 kW 固定不变。</p>
+   <p style="font-size:14px;color:var(--muted)">红线③ PCS 最大 <span data-v="pcsKw">125</span> kW 固定不变。</p>
   </div>
   <div>
    <div class="result" id="aOut"></div>
@@ -202,18 +282,51 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
  <h2>工控机的一秒钟</h2>
  <p class="lede">傍晚的一个例子，也是技术方案里反复用到的算例。工控机每秒都把下面六步走一遍。</p>
  <div class="two">
-  <figure><div class="seg" role="group" aria-label="下发前后"><button class="btn" type="button" data-s="0" aria-pressed="true">下发前</button><button class="btn" type="button" data-s="1" aria-pressed="false">下发 30 kW 后</button></div>
+  <figure><div class="seg" role="group" aria-label="下发前后"><button class="btn" type="button" data-s="0" aria-pressed="true">下发前</button><button class="btn" type="button" data-s="1" aria-pressed="false" id="secAfter">下发后</button></div>
    <div class="fig"><svg id="secSvg" role="img" aria-label="下发前后站内电流示意"></svg></div>
-   <figcaption>示意：光伏 5 kW、工厂 53 kW 是为画图假设的拆分，方案只用电表和 PCS 两个读数。</figcaption></figure>
-  <ol class="steps">
-   <li><span><b>读快照。</b>同一时刻读电表 <b>+12 kW</b>（在买电）、PCS <b>+36 kW</b>（电池在放电）、BMS 许可 <b>30 kW</b>、SOC <b>72%</b>。几个读数凑成一张“快照”，过期的读数不能用。</span></li>
-   <li><span><b>算站里真正要多少电。</b>12 + 36 = <b>48 kW</b>。意思是：如果储能不动，站里要从电网买 48 kW。这叫“净负荷”。</span></li>
-   <li><span><b>算红线。</b>站点最多放 48 − 4 = <b>44 kW</b>，留 4 kW 给电网，防止负荷一掉就倒送；BMS 只许 <b>30 kW</b>；PCS 最大 125 kW；电量没到备电预留。</span></li>
-   <li><span><b>选目标。</b>放电规则建议 44 kW；值班员要求 <b>60 kW</b>，人工覆盖优先。</span></li>
-   <li><span><b>压进红线。</b>60、44、30、125 里取能满足全部红线的值：<b>30 kW</b>，卡在 BMS。</span></li>
-   <li><span><b>下发并回读。</b>把 30 kW 写给 PCS；下一秒读回 PCS 实测 <b>30 kW</b>，电表变成 <b>+18 kW</b>：仍在买电，没有倒送。记一笔“回读确认”。</span></li>
-  </ol>
+   <figcaption>示意：光伏 <span data-v="pvE">5</span> kW、工厂 <span data-v="loadE">53</span> kW 是为画图假设的拆分，方案只用电表和 PCS 两个读数。</figcaption></figure>
+  <ol class="steps" id="steps"></ol>
  </div>
+</div></section>
+
+<section class="band alt" id="wire"><div class="wrap">
+ <h2>一个数在线上长什么样</h2>
+ <p class="lede">前面说“工控机读电表、写 PCS”。落到线上，就是按厂家规则排好的一串字节。这一节先看站里有几条通讯链路，再亲手把一个数编码、发出去、解回来。</p>
+ <div class="trio">
+  <div><span class="k hand">Modbus</span><h3>一问一答</h3><p>工控机是主站，挨个问；设备是从站，只回答，从不主动开口。所以每个读数都有“多旧”的问题，快照要记采集时间。一条 RS485 线同一时刻只能有一问一答，防逆流表因此单独占一路，才能约 <span data-v="poll">200</span> ms 刷新一次。</p></div>
+  <div><span class="k goal">寄存器</span><h3>编号固定的格子</h3><p>每格 16 位，只能放 0–65535 的整数。小数靠放大（30.0 kW 存成 300），负数靠补码或偏移量，大数占两格。这些规则各家不一样，全部写进点表。</p></div>
+  <div><span class="k limit">MQTT</span><h3>信箱和回执</h3><p>平台和工控机都连到 EMQX 这个“邮局”，按主题收发。QoS 1 保证至少送到一次，所以可能重复，靠请求 ID 去重。邮局签收不等于工控机生效，要等 config/reported 回执。</p></div>
+ </div>
+ <h3 style="margin-top:30px">站里的五条通讯链路</h3>
+ <table class="tbl" id="links"><thead><tr><th>链路</th><th>走什么线</th><th>协议与通讯参数</th><th>多久一次</th><th>传什么</th><th>出处</th></tr></thead><tbody></tbody></table>
+ <h3 style="margin-top:30px">动手解一个数</h3>
+ <p class="lede">选一个测点，拖动数值，看它怎样变成寄存器里的整数、线上的字节，又怎样被解回来。最下面列出同一串字节读错的后果，联调时最常见的错误就是这些。</p>
+ <div class="dec">
+  <div>
+   <div class="seg small" role="group" aria-label="选择测点" id="decPts"></div>
+   <label for="decVal"><span>数值<output id="decOut"></output></span><input type="range" id="decVal"></label>
+   <div class="quick" id="decQuick"></div>
+   <label for="decCt" id="decCtWrap"><span>电流互感器变比 CT（每站按铭牌签认）</span><select id="decCt"><option value="60">60（300/5 A）</option><option value="100" selected>100（500/5 A）</option><option value="200">200（1000/5 A）</option></select></label>
+   <dl class="info" id="decInfo"></dl>
+  </div>
+  <div>
+   <div class="pipe" id="decPipe"></div>
+   <h4>线上的字节（十六进制）</h4>
+   <div id="decFrames"></div>
+   <div class="legend"><span class="f">功能码</span><span class="r">寄存器地址</span><span class="d">数据</span><span>地址、长度等</span><span class="c">校验</span></div>
+   <h4>同一串字节，读错会怎样</h4>
+   <ul class="oops" id="decOops"></ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="dict"><div class="wrap">
+ <h2>参数字典：每个数是谁定的</h2>
+ <p class="lede">站里的数分成四层。分清一个数属于哪一层，就知道该找谁确认、改它要走什么流程。点一层只看这一层，再点一次看全部。</p>
+ <div class="layers" id="layers"></div>
+ <p class="dictNote" id="dictNote"></p>
+ <table class="tbl" id="dictTbl"><thead><tr><th>参数</th><th>在哪里</th><th>格式与比例</th><th>示例值</th><th>出处</th><th>状态</th></tr></thead><tbody></tbody></table>
+ <p style="margin-top:14px;font-size:14px;color:var(--muted)">出处：§ 是技术方案章节，[14]–[23] 是方案第 13 章的参考资料编号（[15] 恩玖 PCS、[16] 行一 BMS、[17] 安科瑞电表、[18] 能启能消防主机）。设备点位上线前都要按现场固件和抓包再核一遍；标“示例”“待…”的数以站点签认为准。</p>
 </div></section>
 
 <section class="band alt" id="day"><div class="wrap">
@@ -230,10 +343,10 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
  <h2>出问题时，谁来兜底</h2>
  <p class="lede">策略不是只在一切正常时才有用。下面四种情况，方案都规定了谁先动、怎么恢复。</p>
  <div class="faults">
-  <div><h3>外网断了</h3><p>工控机照常按已经生效的版本工作，数据先存在本地；网通了再补传。平台上会显示“数据陈旧”。</p></div>
-  <div><h3>电表读数过期</h3><p>依赖电表的充放电目标立刻撤销，按签认的保守动作运行，等读数恢复且稳定后再继续。</p></div>
-  <div><h3>工控机自己死机</h3><p>工控机每秒给 PCS 发“心跳”。心跳停了超过设定时间（秒级），PCS 自己报警或停机，不会一直按旧指令放电。</p></div>
-  <div><h3>急停或消防告警</h3><p>柜内硬接线保护先动作；EMS 闭锁调度、把目标归零、点亮故障灯。BMS 下高压、跳闸这类动作属于另行签认的范围。</p></div>
+  <div><h3>外网断了</h3><p>工控机照常按已经生效的版本工作，告警和回执先存进本地 SQLite，网通了再补传，平台按事件 ID 去重。断网期间平台上显示“数据陈旧”。</p></div>
+  <div><h3>电表读数过期</h3><p>超过失效阈值没刷新，读数的质量从“有效”变成“陈旧”。依赖电表的充放电目标立刻撤销，按签认的保守动作运行，等读数恢复且稳定后再继续。</p></div>
+  <div><h3>工控机自己死机</h3><p>工控机每个策略周期往 PCS 的 <span class="mono">0x508E</span> 写一个 0–255 循环变化的数。超过 <span class="mono">0x1648</span> 设定的秒数没变化，PCS 报 EMS 通信故障；是停机还是只告警，以台架实测为准。</p></div>
+  <div><h3>急停或消防告警</h3><p>柜内硬接线保护先动作；EMS 读消防主机 <span class="mono">0x0B</span> 告警等级并和 DI4 交叉核对，闭锁调度、把目标归零、点亮故障灯。启动灭火 <span class="mono">0x0F</span> 禁止写入；BMS 下高压、跳闸属于另行签认的范围。</p></div>
  </div>
 </div></section>
 
@@ -245,93 +358,417 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 
 <section class="band" id="quiz"><div class="wrap">
  <h2>自测：你能讲给别人听了吗</h2>
- <p class="lede">六道题，点选答案马上看到解释。<span class="score" id="score"></span></p>
+ <p class="lede"><span data-v="qn">9</span> 道题，点选答案马上看到解释。<span class="score" id="score"></span></p>
  <div class="quiz" id="quizList"></div>
 </div></section>
 
-<footer class="band alt"><div class="wrap">本页数字是技术方案 V1.14 里的演算示例和演示数据，不是现场整定值；阈值、裕度和时段都以站点签认为准。对应章节：第 6 章策略模型，第 7 章功率算法，第 8 章执行与故障，第 10.1 节发布与回执。</div></footer>
+<footer class="band alt"><div class="wrap">本页数字是技术方案 V1.14 里的演算示例和演示数据，不是现场整定值；阈值、裕度、时段和通讯参数都以站点签认为准。记录和报文是示意格式：字段名取自方案原文，正式字段与类型在开发阶段由 schemas/ 冻结（方案第 11 章）。寄存器地址、比例和数据类型摘自厂家手册 [15]–[18]，上线前按现场固件和抓包核验。对应章节：第 5 章设备数据模型，第 6 章策略模型，第 7 章功率算法，第 8 章执行与故障，第 10.1–10.2 节发布、回执与追溯。</footer>
 
 <script>
 {
-const stations=[
- {zone:0,name:'客户提需求',title:'客户用自己的话说想要什么',
-  text:['客户在《运行策略及保护策略》里写下想让储能怎么干活。这是人话，机器还不能直接执行。','注意里面已经藏着两类东西：想做的事（光伏不够时放电），和绝对不能做的事（不许用电网的电充、放电时不许倒送）。'],
-  spec:'<span class="tag">此刻策略长这样：客户原话</span><q>当光伏不足，储能放电补充，减少市电用电功率……当正向负荷功率阈值设置为 20 kW 时，实际负载功率 &gt; 20 kW，储能开始放电。</q><q style="margin-top:10px">储能不能市电充电，仅光伏在有余电且满足充电条件时充电。储能放电时，不允许逆流。</q>',
-  chips:['strategy','backfeed','nogrid']},
- {zone:1,name:'翻译成规则',title:'工程师把人话拆成五个问题',
-  text:['在平台的“策略需求”里，工程师保留客户原话，再逐条回答：看哪些读数、什么时候开始、做多少、什么时候停、哪些红线不能碰。','回答完，就成了一条“策略实例”：一套带具体数字的规则，绑定到河南站点 01 的这台储能柜。'],
-  spec:'<span class="tag">此刻策略长这样：一条规则（ST-1-02 本地负荷放电）</span><dl><dt>看什么</dt><dd>并网点电表、PCS 实际功率、BMS 许可、SOC</dd><dt>何时开始</dt><dd>净负荷超过 20 kW，持续 60 秒</dd><dt>做多少</dt><dd>补上净负荷，给电网留 4 kW</dd><dt>何时停</dt><dd>净负荷低于 10 kW，或电量到下限</dd><dt>红线</dt><dd>不倒送、不超过 BMS 许可、不超过 PCS 125 kW</dd></dl><span class="state">60 秒、10 kW 为示例，需签认</span>',
-  chips:['instance','goal','limit','hyst']},
- {zone:1,name:'试算与发布',title:'先试算，再审批，再打包发出',
-  text:['规则先用模拟数据“试算”：给它 12 kW、36 kW、30 kW 这样的读数，看它算出来的结果对不对。','另一个人审批通过后，平台把本站全部规则打包成一个版本，比如 R02，通过互联网发给现场工控机。此时平台只显示“已下发”：就像挂号信交给了邮局，对方还没签收。'],
-  spec:'<span class="tag">此刻策略长这样：一个版本包</span><dl><dt>版本</dt><dd>R02 · 河南站点 01</dd><dt>内容</dt><dd>本站 6 条规则和全部参数</dd><dt>附带</dt><dd>请求编号、校验值、有效期、审批人</dd></dl><span class="state">已下发：现场还在用 R01</span>',
-  chips:['version','sent']},
- {zone:2,name:'工控机生效',title:'工控机检查无误才换版本，并回执',
-  text:['工控机收到 R02 先检查：用到的读数有没有、单位和范围对不对、目标设备在不在。通过就存进本地，在下一次计算开始时整体换成 R02，然后回一张“已生效”的回执。','平台收到回执才显示“已生效”。检查不通过就拒绝并说明原因，现场继续用 R01。之后外网断了也没关系，工控机按 R02 照常工作。'],
-  spec:'<span class="tag">此刻策略长这样：一张回执</span><dl><dt>来自</dt><dd>EMS-HN-001（河南站点 01 的工控机）</dd><dt>内容</dt><dd>R02 校验通过，已加载</dd><dt>如果失败</dt><dd>“测点绑定无效”，继续运行 R01</dd></dl><span class="state ok">已生效 R02</span>',
-  chips:['receipt','edge']},
- {zone:2,name:'每秒计算',title:'工控机每秒做一个决定',
-  text:['规则生效后，工控机每秒走一遍：读快照，算净负荷，算红线，选目标，把目标压进红线以内。','傍晚这一秒，值班员要求放 60 kW，规则建议 44 kW，但 BMS 只许 30 kW，所以这一秒的答案是 30 kW。'],
-  spec:'<span class="tag">此刻策略长这样：一次计算</span><div class="calc">电表 <b>+12</b> ＋ PCS <b>+36</b> ＝ 净负荷 <b>48 kW</b><br>站点最多放 <b>44 kW</b>（留 4 kW）<br>BMS 只许 <b>30 kW</b><br>值班员要 <b>60 kW</b><br>结果：<b>30 kW</b>，卡在 BMS</div>',
-  chips:['snapshot','net','range','override']},
- {zone:3,name:'设备执行',title:'PCS 执行，工控机读回来核对',
-  text:['工控机通过网线把 30 kW 写进 PCS 的功率设定。PCS 调整电力电子开关，把电池的直流电变成交流电送给工厂。','下一秒工控机读回 PCS 实测 30 kW，电表 +18 kW（仍在买电，没有倒送），才记“回读确认”。读回对不上就标“结果未知”，先查原因，不盲目重发。然后回到上一站，下一秒再来一遍。'],
-  spec:'<span class="tag">此刻策略长这样：设备上的一个数</span><dl><dt>写给 PCS</dt><dd>功率设定 0x500E ＝ 300（即 30.0 kW）</dd><dt>读回 PCS</dt><dd>实际功率 0x6039 ＝ 300</dd><dt>读回电表</dt><dd>0x016A：+18 kW，在买电</dd></dl><span class="state ok">回读确认</span>',
-  chips:['readback','watchdog']}
-];
-const zones=['客户','云平台','EMS 工控机','现场设备'];
+/* ===== D：本页所有数字的唯一来源 =====
+   文字、图、仲裁器、报文、参数字典和自测都从这里算出来，改一个数只改这里。
+   客户原话是引文，保持原样，不跟着 D 变。数值是技术方案 V1.14 的演算示例，不是现场整定值。 */
+const D={
+ day:'2026-12-02',
+ site:{id:'HN-01',name:'河南站点 01',edge:'EMS-HN-001',pcs:'PCS-001',pcsKw:125,kwh:261,pvKwp:200,battV:832},
+ comm:{pcsIp:'192.168.1.200',unit:1,meterAddr:1,bmsAddr:1,baud:9600,PT:1,CT:100,meterPollMs:200,cycleS:1},
+ inst:{
+  charge:{id:'ST-1-01',type:'PVSurplusCharge',start:40,exit:5,hold:60,max:125,soc:100,priority:50},
+  discharge:{id:'ST-1-02',type:'LoadFollowingDischarge',start:20,exit:10,hold:60,max:125,soc:0,window:'全天',priority:50},
+  grid:{id:'ST-1-03',type:'GridPowerEnvelope',mc:3,md:4},
+  limits:{id:'ST-1-04',type:'BatteryAndPCSLimits',reserve:20,protect:10},
+  mode:{id:'ST-1-05',type:'ModeAndTelemetryInterlock'},
+  events:{id:'ST-1-06',type:'ProtectionEventResponse'}
+ },
+ eve:{pgrid:12,pb:36,bmsDisA:36.1,soc:72,req:60,pv:5,load:53},
+ noon:{pgrid:-32,pb:-18,bmsChgA:48.1,soc:63,pv:90,load:40},
+ night:{pgrid:9,pb:0,soc:40,load:9},
+ outage:{soc:55},
+ rel:{from:'R01',to:'R02',bad:'R03',req:'REQ-HN01-003',pub:'PUB-HN01-0012',pubBad:'PUB-HN01-0013'}
+};
+const S=D.site,I=D.inst,CM=D.comm;
+
+/* ---------- number helpers ---------- */
+const r1=x=>Math.round(x*10)/10;
+const fx=(x,d=1)=>String(+(+x).toFixed(d));
+const mn=(x,d=1)=>x<0?'−'+fx(-x,d):fx(x,d);
+const sg=(x,d=1)=>(x>0?'+':'')+mn(x,d);
+const hx=(v,w=4)=>'0x'+v.toString(16).toUpperCase().padStart(w,'0');
+const big=x=>(x<0?'−':'')+Math.abs(x).toLocaleString('zh-CN',{maximumFractionDigits:1});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const A=id=>document.getElementById(id);
+
+/* ---------- derived values: the three moments of the worked example ---------- */
+const E=(()=>{const e=D.eve,N=e.pgrid+e.pb,dsite=Math.max(0,N-I.grid.md),dbms=r1(S.battV*e.bmsDisA/1000);
+ const lims=[['站点允许（防逆流）',dsite],['BMS 许可',dbms],['PCS 额定',S.pcsKw]],cap=Math.min(...lims.map(x=>x[1])),fin=Math.min(e.req,cap);
+ return {...e,N,dsite,dbms,cap,fin,bind:e.req>cap?lims.find(x=>x[1]===cap)[0]:null,after:N-fin,csite:Math.max(0,-N-I.grid.mc),battA:r1(e.pb*1000/S.battV)}})();
+const NO=(()=>{const n=D.noon,N=n.pgrid+n.pb,csite=Math.max(0,-N-I.grid.mc),cbms=r1(S.battV*n.bmsChgA/1000),cap=Math.min(csite,cbms,S.pcsKw);
+ return {...n,N,csite,cbms,target:-cap,after:N+cap,battA:r1(-cap*1000/S.battV)}})();
+const NI={...D.night,N:D.night.pgrid+D.night.pb};
+
+/* ---------- register encoding and Modbus frames ---------- */
+const enc={
+ s32:(v,sc)=>{const raw=Math.round(v/sc),u=raw<0?raw+4294967296:raw;return {raw,u,words:[Math.floor(u/65536),u%65536]}},
+ i16:(v,sc)=>{const raw=Math.round(v/sc),u=raw<0?raw+65536:raw;return {raw,u,words:[u]}},
+ u16:(v,sc,off=0)=>{const raw=Math.round((v-off)/sc);return {raw,u:raw,words:[raw]}}
+};
+const mScale=(ct=CM.CT)=>CM.PT*ct*0.001;
+const hws=w=>w.map(x=>hx(x)).join(' ');
+const W2=v=>[(v>>8)&255,v&255];
+const crc=b=>{let c=0xFFFF;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c&1?(c>>>1)^0xA001:c>>>1}return [c&255,c>>8]};
+const withCrc=g=>[...g,['CRC 校验',crc(g.flatMap(x=>x[1])),'c']];
+const rtuQ=(a,fc,reg,n)=>withCrc([['从站地址',[a],'a'],['功能码',[fc],'f'],['起始地址',W2(reg),'r'],['寄存器数',W2(n),'cnt']]);
+const rtuA=(a,fc,w)=>withCrc([['从站地址',[a],'a'],['功能码',[fc],'f'],['字节数',[w.length*2],'cnt'],['数据',w.flatMap(W2),'d']]);
+const mbap=(t,len,u)=>[['事务号',W2(t),'a'],['协议号',[0,0],'a'],['长度',W2(len),'a'],['单元号',[u],'a']];
+const tcpQ=(t,u,fc,reg,n)=>[...mbap(t,6,u),['功能码',[fc],'f'],['寄存器地址',W2(reg),'r'],fc===6?['写入值',W2(n),'d']:['寄存器数',W2(n),'cnt']];
+const tcpA=(t,u,fc,w)=>[...mbap(t,3+w.length*2,u),['功能码',[fc],'f'],['字节数',[w.length*2],'cnt'],['数据',w.flatMap(W2),'d']];
+const nb=g=>g.reduce((s,x)=>s+x[1].length,0);
+const rtuMs=(q,a)=>Math.round((nb(q)+nb(a)+7)*10/CM.baud*1000);
+const b2=x=>x.toString(16).toUpperCase().padStart(2,'0');
+const frame=(t,g,note='')=>`<div class="frame"><div class="ft">${t}</div><div class="bytes">${g.map(([l,b,c])=>`<span class="grp ${c}"><b>${b.map(b2).join(' ')}</b><small>${l}</small></span>`).join('')}</div>${note?`<div class="fn">${note}</div>`:''}</div>`;
+
+/* ---------- annotated record renderer: O = object, L = list, plain arrays/objects print inline ---------- */
+const O=e=>({t:'o',e}),L=e=>({t:'a',e});
+function code(root){
+ const out=[];
+ const v=x=>x===null?'<i class="b">null</i>':typeof x==='string'?`<i class="s">"${esc(x)}"</i>`:typeof x!=='object'?`<i class="n">${x}</i>`
+  :Array.isArray(x)?'['+x.map(v).join(', ')+']':'{'+Object.entries(x).map(([k,y])=>`<i class="k">"${esc(k)}"</i>: ${v(y)}`).join(', ')+'}';
+ const line=(s,n)=>out.push(`<div class="ln"><code>${s}</code>${n?`<span class="nt">${esc(n)}</span>`:''}</div>`);
+ const walk=(k,x,n,d,comma)=>{const pad='  '.repeat(d),key=k==null?'':`<i class="k">"${esc(k)}"</i>: `;
+  if(x&&x.t){const [a,b]=x.t==='o'?['{','}']:['[',']'];line(pad+key+a,n);x.e.forEach(([kk,xx,nn],i)=>walk(kk,xx,nn,d+1,i<x.e.length-1));line(pad+b+(comma?',':''))}
+  else line(pad+key+v(x)+(comma?',':''),n)};
+ walk(null,root,'',0,false);
+ return `<div class="code">${out.join('')}</div>`;
+}
+const where=rows=>`<dl class="where">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+const head=(t,lead)=>`<h4>${t}</h4><p class="engLead">${lead}</p>`;
+const topic=t=>`<div class="topic">aether/v1/${S.id}/${S.edge}/${t}</div>`;
+const dd=D.day.replace(/-/g,'');
+const fcName={3:'03 读保持寄存器',4:'04 读输入寄存器',6:'06 写单个寄存器'};
+
+/* ---------- glossary ---------- */
 const gloss=[
  ['strategy','策略','一套让储能自动干活的规则：什么时候充、什么时候放、放多少，以及哪些事绝对不能做。'],
- ['instance','策略实例','把一种通用算法（比如“本地负荷放电”）配上具体数字、绑定到某个站的某台设备，就是一条实例。'],
+ ['instance','策略实例','把一种通用算法（比如“负荷跟随放电”）配上具体数字、绑定到某个站的某台设备，就是一条实例。'],
  ['goal','策略目标','规则提出的“我想充或放多少”。它只是建议，必须落在红线以内。'],
  ['limit','硬约束（红线）','任何目标都不能越过的边界：不倒送电、不用电网充电、BMS 许可、PCS 上限、SOC 上下限、备电预留。'],
  ['override','人工覆盖','值班员临时给的目标，替代规则建议，有有效期，到期交还；仍然受红线管。'],
  ['range','可行区间','所有红线一起围出的“最多能充多少、最多能放多少”。最终目标就是把想要的数压进这个区间。'],
- ['snapshot','快照','同一时刻读到的一组数：电表、PCS、BMS、SOC。读数太旧或时间对不上，就不能拿来做决定。'],
+ ['snapshot','快照','同一时刻读到的一组数：电表、PCS、BMS、SOC，每个都带采集时间和质量。读数太旧或时间对不上，就不能拿来做决定。'],
  ['net','净负荷','电表读数加上储能正在放的电，等于“如果储能不动，站里要从电网买多少电”。负数表示光伏有多余。'],
  ['hyst','阈值和回差','开始动作的门槛叫启动阈值，停止的门槛叫退出阈值。两者故意不一样，防止在门槛附近一会儿开一会儿关。'],
- ['backfeed','防逆流','储能放电时，电不能倒送回电网。所以放电时总给电网留一点进口余量（例中 4 kW）。'],
- ['nogrid','禁止市电充电','电池只能用光伏多余的电充。中午余电 50 kW、留 3 kW 余量，最多充 47 kW，不会去电网买电来充。'],
+ ['backfeed','防逆流',`储能放电时，电不能倒送回电网。所以放电时总给电网留一点进口余量（例中 ${I.grid.md} kW）。`],
+ ['nogrid','禁止市电充电',`电池只能用光伏多余的电充。中午余电 ${-NO.N} kW、留 ${I.grid.mc} kW 余量，最多充 ${NO.csite} kW，不会去电网买电来充。`],
  ['soc','SOC','电池剩余电量的百分比。BMS 报给工控机。'],
  ['reserve','备电预留','电量降到这个百分比就不再并网放电，留着停电时用。建议 20–30%，由客户签认。'],
  ['window','放电时段窗口','只允许自动放电在某些时段进行，比如避开电价低谷，把电留到高峰。默认全天，由客户选择。'],
  ['version','版本','平台把一个站的全部规则打包成一个编号（R01、R02……），现场一次只运行一个版本，随时能回退。'],
  ['sent','已下发和已生效','“已下发”只是消息发出去了；工控机检查并加载、回了回执，才算“已生效”。'],
- ['receipt','回执','工控机告诉平台：哪个版本已经生效，或者为什么拒绝。'],
+ ['receipt','回执','工控机告诉平台：哪个版本已经生效，或者为什么拒绝。走 config/reported 主题。'],
  ['edge','边缘自治','外网断了，现场工控机照样按已生效的版本采集、计算、控制，不依赖云平台。'],
  ['readback','回读','下发指令后再把设备的实测值读回来核对。写成功不等于做到了，读回来对得上才算数。'],
- ['watchdog','心跳和看门狗','工控机定时给 PCS 写一个变化的数。PCS 一段时间收不到，就认为工控机出事了，自己报警或停机。'],
- ['scope','首期和另行签认','首期是本次交付的功能；另行签认是需要柜厂确认接线和顺序后单独签、单独报价的动作，比如自动跳闸、离网切换。']
+ ['watchdog','心跳和看门狗','工控机定时给 PCS 写一个变化的数（0x508E）。PCS 一段时间（0x1648 设定）收不到变化，就认为工控机出事了。'],
+ ['scope','首期和另行签认','首期是本次交付的功能；另行签认是需要柜厂确认接线和顺序后单独签、单独报价的动作，比如自动跳闸、离网切换。'],
+ ['modbus','Modbus','现场设备最常用的通讯协议，一问一答。工控机是主站，设备是从站，设备从不主动说话。走网线叫 Modbus TCP，走 RS485 串口叫 Modbus RTU。'],
+ ['register','寄存器','设备里编号固定的“格子”，每格 16 位，只能放 0–65535 的整数。小数靠放大倍数，负数靠补码或偏移量，大数占两格。'],
+ ['fc','功能码','报文里说明“要做什么”的那个字节：03 读保持寄存器，04 读输入寄存器，06 写一个寄存器，10（十六进制）写多个寄存器。'],
+ ['raw','原始字和工程值','线上传的是不带单位的整数（原始字），按点表乘比例、加偏移，才得到带单位的工程值。例：PCS 0x6039 读到 300，× 0.1 = 30.0 kW。'],
+ ['quality','数据质量','每个读数都带一个标签：有效、超时、故障或陈旧。只有“有效”且时间差合格的读数才能参与控制。'],
+ ['pointtable','点表和设备模板','把厂家手册整理成结构化的表：地址、功能码、数据类型、字节序、比例、单位、读写权限、采集周期、失效阈值。按厂家和固件版本管理，现场核验后启用。'],
+ ['mqtt','MQTT 主题',`平台和工控机之间的“信箱地址”，如 aether/v1/${S.id}/${S.edge}/config/desired。双方都连 EMQX，往主题发消息，订阅主题收消息。`]
 ];
-const qs=[
- ['值班员要求放电 60 kW，站点允许 44 kW，BMS 允许 30 kW。最终放多少？',['60 kW','44 kW','30 kW','0'],2,'取能满足所有红线的最大值：30 kW，卡在 BMS 许可。人工覆盖也越不过红线。'],
- ['平台显示“R03 已下发”。现场工控机正在运行哪个版本？',['R03','还是原来的版本','两个一起'],1,'“已下发”只代表消息发出。工控机检查并回执“已生效”之前，现场仍运行原版本。'],
- ['中午光伏多出 50 kW，余量 3 kW，BMS 允许充 40 kW。储能充多少？',['50 kW','47 kW','40 kW'],2,'站点允许充 50 − 3 = 47 kW，BMS 只许 40 kW，取 40 kW。剩下的光伏继续上网，不会从电网买电来充。'],
- ['外网断了，储能还按策略工作吗？',['停止工作','照常按已生效版本工作','改成人工操作'],1,'边缘自治：工控机按本地已生效的版本继续采集、计算、控制，网通后补传数据。'],
- ['深夜工厂只用 9 kW，放电启动阈值是 20 kW。储能会放电吗？',['会，放 9 kW','不会'],1,'净负荷没到启动阈值，规则不提目标。同时这段时间是电价低谷，把电留到高峰更划算。'],
- ['策略目标和硬约束冲突时，听谁的？',['策略目标','硬约束','看优先级'],1,'优先级只用来在几个目标之间挑一个；硬约束对所有目标都有效，永远听红线的。']
+
+/* ---------- six stations: plain card + engineer view ---------- */
+const rawM=enc.s32(E.pgrid,mScale()),rawP=enc.i16(E.pb,0.1),rawV=enc.u16(S.battV,0.1),rawI=enc.u16(E.bmsDisA,0.1),rawS=enc.u16(E.soc,0.01),rawSet=enc.i16(E.fin,0.1),rawAfter=enc.s32(E.after,mScale());
+const eng=[
+ ()=>head('平台“策略需求”里的一条记录','工程师先把客户原话原样存下来，再逐项拆开。拆的时候常会发现原文缺东西，要回头问客户。')+code(O([
+  ['需求编号',D.rel.req,'示例编号；之后的发布、生效都能反查到它'],
+  ['siteId',S.id],
+  ['出处','运行策略及保护策略 · 并网运行策略 · 放电条件','参考资料 [14]'],
+  ['客户原文','当正向负荷功率阈值设置为20kW时，实际负载功率>20kW(数值需可配置)，储能开始放电','原样保存，一个字不改'],
+  ['测点',['并网点有功','PCS 有功','BMS 允许放电电流','SOC'],'要看哪些读数'],
+  ['触发条件',`净负荷 > ${I.discharge.start} kW 持续 ${I.discharge.hold} s`,'持续时间是补充的，原文没写'],
+  ['退出条件',`净负荷 < ${I.discharge.exit} kW 或 SOC 到下限`,'原文没写，补问后由客户签认'],
+  ['动作','放电补足净负荷，给电网留进口裕度'],
+  ['验收结果','放电期间并网点不出现外送'],
+  ['处理方式',`复用已注册算法 ${I.discharge.type}`,'能复用就走配置；要新算法才转研发'],
+  ['状态',`已关联实例草稿 ${I.discharge.id}`]
+ ]))+where([['谁写','策略工程师（方案 §6.1“客户新策略需求”）'],['登记时发现','充电条款把门槛写成“40kV”“40kVA”，登记为 40 kW 并请客户确认；放电条款没有退出条件，需要补问'],['下一步',`在策略库里创建实例草稿 ${I.discharge.id}`]]),
+ ()=>head(`策略实例 ${I.discharge.id}`,'一条实例 = 一种已注册的算法 + 绑定到本站的测点 + 一组参数。字段和方案 §6.1 列出的一一对应。红线不写在这里，由同一版本里的约束实例给出。')+code(O([
+  ['instanceId',I.discharge.id,'实例编号'],
+  ['typeId',I.discharge.type,'已注册的算法：负荷跟随放电'],
+  ['算法版本','1.0.0','示例'],
+  ['siteId',S.id],
+  ['目标PCS',S.pcs],
+  ['输出类别','Objective','策略目标；红线来自约束实例'],
+  ['测点绑定',O([
+   ['并网点有功','MTR1.总有功','电表 0x016A'],
+   ['储能有功',`${S.pcs}.交流总有功`,'PCS 0x6039'],
+   ['放电许可','BMS.允许放电电流','BMS 0111，按电池电压折算成 kW'],
+   ['SOC','BMS.SOC','BMS 0115']
+  ]),'规则里的名字 → 设备上的测点'],
+  ['触发方式','周期',`每个策略周期（台架起点 ${CM.cycleS} s）算一次`],
+  ['参数',O([
+   ['启动净负荷阈值（kW）',I.discharge.start,'原文值，允许范围 0–125'],
+   ['退出净负荷阈值（kW）',I.discharge.exit,'示例'],
+   ['持续时间（s）',I.discharge.hold,'示例，范围 0–600'],
+   ['放电功率上限（kW）',I.discharge.max],
+   ['SOC 下限（%）',I.discharge.soc,`原文 0%；实际先被 ${I.limits.id} 的备电预留卡住`],
+   ['放电时段窗口',I.discharge.window,'可选：避开低谷 / 仅高峰与尖峰']
+  ])],
+  ['优先级',I.discharge.priority,'几个目标同类时挑谁'],
+  ['运行状态','草稿','试算、审批后才发布']
+ ]))+where([['谁写','策略工程师在平台创建草稿，提交审核时锁定参数'],['存在哪','平台 PostgreSQL · strategy_instances 表'],['发布前校验','类型、目标设备、测点、单位、参数范围、必需的硬约束（§6.1）'],['同一站还有',`${I.charge.id} 余电充电、${I.grid.id} 防逆流与禁止市电充电、${I.limits.id} 电池与 PCS 限值、${I.mode.id} 模式联锁、${I.events.id} 保护事件响应`]]),
+ ()=>head(`版本包 ${D.rel.to}：平台发出的那条消息`,'审批通过后，平台把本站全部实例和参数打成一个版本，用 MQTT 发到这台工控机专用的主题。字段对应方案 §10.1“每次发布包含目标站点和 EMS、请求 ID、配置版本、校验值与有效期”。')+topic('config/desired')+code(O([
+  ['请求ID',D.rel.pub,'重复送达时按它去重'],
+  ['目标站点',S.id],
+  ['目标EMS',S.edge],
+  ['配置版本',D.rel.to],
+  ['校验值','sha256:4be1…07c9','工控机据此确认内容没传坏、没被改'],
+  ['有效期至','2026-12-09T00:00:00+08:00','过期还没生效就不再下发，要重新发布'],
+  ['提交人','策略工程师 A'],
+  ['审批人','策略审批员 B','默认不能和提交人是同一账号'],
+  ['实例',L([
+   [null,{instanceId:I.charge.id,typeId:I.charge.type,'启动（kW）':I.charge.start},'目标 · 光伏余电充电'],
+   [null,{instanceId:I.discharge.id,typeId:I.discharge.type,'启动（kW）':I.discharge.start},'目标 · 上一站那条'],
+   [null,{instanceId:I.grid.id,typeId:I.grid.type,'Mc（kW）':I.grid.mc,'Md（kW）':I.grid.md},'红线 · 防逆流、禁止市电充电'],
+   [null,{instanceId:I.limits.id,typeId:I.limits.type,'备电预留（%）':I.limits.reserve,'低SOC保护（%）':I.limits.protect},'红线'],
+   [null,{instanceId:I.mode.id,typeId:I.mode.type},'红线 · 模式与测点联锁'],
+   [null,{instanceId:I.events.id,typeId:I.events.type},'保护事件按签认矩阵响应']
+  ]),'本站全部 6 条实例，整包发布，不单条下发']
+ ]))+where([['传输','MQTT over TLS，QoS 1；每台 EMS 用独立凭证，只能收发自己站的主题'],['存在哪','平台 strategy_versions 表；提交、审批写 audit_logs'],['平台状态',`待下发 → 已下发（EMQX 已收下，不代表已生效）；现场仍在运行 ${D.rel.from}`]]),
+ ()=>head('工控机的回执','工控机检查通过、存进本地、在下一个策略周期开始时整体切换，然后在回执主题里报告“实际生效的是哪个版本”。平台以这条回执为准。')+topic('config/reported')+code(O([
+  ['请求ID',D.rel.pub,'对应哪一次发布'],
+  ['期望版本',D.rel.to],
+  ['实际生效版本',D.rel.to,'平台显示“已生效”的依据'],
+  ['校验结果','通过','设备绑定、策略类型、测点、单位、参数范围'],
+  ['生效时刻',`${D.day}T18:59:00+08:00`,'在策略周期边界整体切换'],
+  ['拒绝原因',null]
+ ]))+`<h4>如果校验不通过</h4><p class="engLead">方案 §10.2 的验收用例：下发一个引用了无效测点的 ${D.rel.bad}，工控机拒绝并说明原因，继续运行 ${D.rel.to}。</p>`+code(O([
+  ['请求ID',D.rel.pubBad],
+  ['期望版本',D.rel.bad],
+  ['实际生效版本',D.rel.to,`拒绝后照常跑 ${D.rel.to}`],
+  ['校验结果','拒绝'],
+  ['拒绝原因',`${I.grid.id} 测点绑定无效：MTR1.总有功 不在设备模板中`]
+ ]))+where([['工控机做了什么','校验 → 写入本地 SQLite → 周期边界切换 → 回执'],['重复消息','QoS 1 可能把同一条发布送两次；按请求ID + 配置版本去重，只生效一次'],['平台状态','已生效 / 已拒绝；迟迟没有回执显示“待确认”']]),
+ ()=>head('一张快照和一条决策记录','快照是这一秒的输入，每个读数都带原始字、工程值、采集时间、质量和来源（方案 §5）。决策记录是这一秒的输出，写清候选目标、各条红线、允许区间和最终目标（方案 §10.2）。')+code(O([
+  ['快照ID',`SN-${dd}-190005`,'决策和命令都挂在这个编号上'],
+  ['时间',`${D.day}T19:00:05.000+08:00`],
+  ['模式','并网'],
+  ['生效版本',D.rel.to],
+  ['读数',O([
+   ['并网点有功',O([
+    ['原始字',hws(rawM.words),'线上收到的两个寄存器'],
+    ['工程值',E.pgrid,`${rawM.raw} × PT ${CM.PT} × CT ${CM.CT} × 0.001`],
+    ['单位','kW'],
+    ['采集时间','19:00:04.860'],
+    ['质量','有效','有效 / 超时 / 故障 / 陈旧'],
+    ['来源','MTR1 0x016A']
+   ])],
+   ['储能有功',{原始字:hws(rawP.words),工程值:E.pb,质量:'有效',来源:'PCS 0x6039'},`${rawP.raw} × 0.1；其余字段同上，省略`],
+   ['电池电压',{原始字:hws(rawV.words),工程值:S.battV,质量:'有效',来源:'BMS 0101'},`${rawV.raw} × 0.1`],
+   ['允许放电电流',{原始字:hws(rawI.words),工程值:E.bmsDisA,质量:'有效',来源:'BMS 0111'},`${E.bmsDisA} A × ${S.battV} V ≈ ${E.dbms} kW`],
+   ['SOC',{原始字:hws(rawS.words),工程值:E.soc,质量:'有效',来源:'BMS 0115'},`${rawS.raw} × 0.01`]
+  ])],
+  ['最大时间差（s）',0.53,'跨设备读数的时间差；超过签认上限，本轮不用']
+ ]))+code(O([
+  ['决策ID',`DEC-${dd}-190005`],
+  ['快照ID',`SN-${dd}-190005`],
+  ['生效版本',D.rel.to],
+  ['净负荷（kW）',E.N,`${E.pgrid} + ${E.pb}`],
+  ['候选目标',L([
+   [null,{来源:I.discharge.id,kW:E.dsite},`规则建议：补足净负荷，留 ${I.grid.md} kW`],
+   [null,{来源:'人工覆盖',kW:E.req,有效期至:'19:15'},'值班员指令，优先于规则建议']
+  ])],
+  ['约束输出',L([
+   [null,{来源:`${I.grid.id} 防逆流`,放电上限:E.dsite},`max(0, ${E.N} − ${I.grid.md})`],
+   [null,{来源:'BMS 许可',放电上限:E.dbms},'快照里的电流 × 电压'],
+   [null,{来源:'PCS 额定',放电上限:S.pcsKw}],
+   [null,{来源:`${I.limits.id} 备电预留`,放电上限:'不限'},`SOC ${E.soc}% 高于 ${I.limits.reserve}%`]
+  ])],
+  ['允许区间（kW）',[E.csite?-Math.min(E.csite,S.pcsKw):0,E.cap],'充电一侧是 0：此刻没有余电'],
+  ['限制来源',E.bind||'无'],
+  ['最终目标（kW）',E.fin,`人工 ${E.req} kW 压进区间`]
+ ]))+where([['存在哪','快照只在工控机内存里保留最新一份；决策写本地 SQLite（decisions），可按需经 decision 主题上报'],['节奏',`策略周期台架起点 ${CM.cycleS} s；防逆流表约 ${CM.meterPollMs} ms 刷新，发现外送立即下调，不等下一周期`],['质量规则','关键读数过旧、无效或互相时间差超限，本轮停用依赖它们的目标']]),
+ ()=>{const mq=rtuQ(CM.meterAddr,3,0x016A,2),ma=rtuA(CM.meterAddr,3,rawAfter.words),wq=tcpQ(0x2A,CM.unit,6,0x500E,rawSet.u);
+  return head('线上真实跑的字节','同一秒里，工控机和设备之间就是下面几串十六进制。颜色：蓝 = 功能码，绿 = 寄存器地址，黄 = 数据，虚框 = 校验。')+
+  frame('① 工控机 → PCS：写功率设定（Modbus TCP，功能码 06）',wq,`${E.fin.toFixed(1)} kW × 10 = ${rawSet.raw} = ${hx(rawSet.u)}`)+
+  frame('② PCS → 工控机：原样回应',wq,'只说明 PCS 收下了这个数；做没做到，要看后面的回读')+
+  frame('③ 工控机 → PCS：读实际功率 0x6039（功能码 03）',tcpQ(0x2B,CM.unit,3,0x6039,1))+
+  frame('④ PCS → 工控机',tcpA(0x2B,CM.unit,3,enc.i16(E.fin,0.1).words),`${rawSet.raw} × 0.1 = ${E.fin.toFixed(1)} kW，和设定一致`)+
+  frame('⑤ 工控机 → 防逆流表：读总有功 0x016A（Modbus RTU，功能码 03）',mq)+
+  frame('⑥ 防逆流表 → 工控机',ma,`${rawAfter.raw} × ${CM.PT} × ${CM.CT} × 0.001 = ${sg(E.after)} kW：仍在买电，没有倒送。这一问一答在 ${CM.baud} bit/s 下约 ${rtuMs(mq,ma)} ms`)+
+  `<h4>对应的命令记录</h4>`+code(O([
+   ['命令ID',`CMD-${dd}-190005-01`],
+   ['决策ID',`DEC-${dd}-190005`,'同一决策只执行一次'],
+   ['授权来源','人工覆盖 · 站点运维员'],
+   ['有效期至','19:15:00'],
+   ['目标',`${S.pcs} · 有功功率设定 0x500E`],
+   ['设定值（kW）',E.fin,`写入原始值 ${rawSet.raw}`],
+   ['发送时刻','19:00:05.120'],
+   ['协议应答','功能码 06 原样回应'],
+   ['设定值回读',rawSet.raw,'再读 0x500E'],
+   ['实际功率（kW）',E.fin,`0x6039 = ${rawSet.raw} · 19:00:06.040`],
+   ['执行后并网点（kW）',E.after,`0x016A = ${rawAfter.raw}`],
+   ['结论','回读确认','按签认的容差和时间窗核对']
+  ]))+where([['工控机 → PCS',`网线，Modbus TCP；工控机是客户端，PCS 出厂地址 ${CM.pcsIp}`],['工控机 → 电表',`RS485-1 独占，Modbus RTU，约 ${CM.meterPollMs} ms 一次`],['同时在写','心跳 0x508E：每个策略周期写一个 0–255 循环值'],['存在哪','commands、command_events；实测进 telemetry，经 telemetry 主题上报']])}
 ];
+const stations=[
+ {zone:0,name:'客户提需求',title:'客户用自己的话说想要什么',
+  text:['客户在《运行策略及保护策略》里写下想让储能怎么干活。这是人话，机器还不能直接执行。','注意里面已经藏着两类东西：想做的事（光伏不够时放电），和绝对不能做的事（不许用电网的电充、放电时不许倒送）。'],
+  spec:'<span class="tag">此刻策略长这样：客户原话</span><q>当光伏不足，储能放电补充，减少市电用电功率……当正向负荷功率阈值设置为 20 kW 时，实际负载功率 &gt; 20 kW，储能开始放电。</q><q style="margin-top:10px">储能不能市电充电，仅光伏在有余电且满足充电条件时充电。储能放电时，不允许逆流。</q>',
+  sum:'需求登记记录',chips:['strategy','backfeed','nogrid']},
+ {zone:1,name:'翻译成规则',title:'工程师把人话拆成五个问题',
+  text:['在平台的“策略需求”里，工程师保留客户原话，再逐条回答：看哪些读数、什么时候开始、做多少、什么时候停、哪些红线不能碰。',`回答完，就成了一条“策略实例”：一套带具体数字的规则，绑定到${S.name}的这台储能柜。`],
+  spec:`<span class="tag">此刻策略长这样：一条规则（${I.discharge.id} 负荷跟随放电）</span><dl><dt>看什么</dt><dd>并网点电表、PCS 实际功率、BMS 许可、SOC</dd><dt>何时开始</dt><dd>净负荷超过 ${I.discharge.start} kW，持续 ${I.discharge.hold} 秒</dd><dt>做多少</dt><dd>补上净负荷，给电网留 ${I.grid.md} kW</dd><dt>何时停</dt><dd>净负荷低于 ${I.discharge.exit} kW，或电量到下限</dd><dt>红线</dt><dd>不倒送、不超过 BMS 许可、不超过 PCS ${S.pcsKw} kW</dd></dl><span class="state">${I.discharge.hold} 秒、${I.discharge.exit} kW 为示例，需签认</span>`,
+  sum:'策略实例的结构化记录',chips:['instance','goal','limit','hyst','pointtable']},
+ {zone:1,name:'试算与发布',title:'先试算，再审批，再打包发出',
+  text:[`规则先用模拟数据“试算”：给它 ${E.pgrid} kW、${E.pb} kW、${E.dbms} kW 这样的读数，看它算出来的结果对不对。`,`另一个人审批通过后，平台把本站全部规则打包成一个版本，比如 ${D.rel.to}，通过互联网发给现场工控机。此时平台只显示“已下发”：就像挂号信交给了邮局，对方还没签收。`],
+  spec:`<span class="tag">此刻策略长这样：一个版本包</span><dl><dt>版本</dt><dd>${D.rel.to} · ${S.name}</dd><dt>内容</dt><dd>本站 6 条规则和全部参数</dd><dt>附带</dt><dd>请求编号、校验值、有效期、审批人</dd></dl><span class="state">已下发：现场还在用 ${D.rel.from}</span>`,
+  sum:'MQTT 发布的版本包',chips:['version','sent','mqtt']},
+ {zone:2,name:'工控机生效',title:'工控机检查无误才换版本，并回执',
+  text:[`工控机收到 ${D.rel.to} 先检查：用到的读数有没有、单位和范围对不对、目标设备在不在。通过就存进本地，在下一次计算开始时整体换成 ${D.rel.to}，然后回一张“已生效”的回执。`,`平台收到回执才显示“已生效”。检查不通过就拒绝并说明原因，现场继续用 ${D.rel.from}。之后外网断了也没关系，工控机按 ${D.rel.to} 照常工作。`],
+  spec:`<span class="tag">此刻策略长这样：一张回执</span><dl><dt>来自</dt><dd>${S.edge}（${S.name}的工控机）</dd><dt>内容</dt><dd>${D.rel.to} 校验通过，已加载</dd><dt>如果失败</dt><dd>“测点绑定无效”，继续运行 ${D.rel.from}</dd></dl><span class="state ok">已生效 ${D.rel.to}</span>`,
+  sum:'config/reported 回执',chips:['receipt','edge']},
+ {zone:2,name:'每秒计算',title:'工控机每秒做一个决定',
+  text:['规则生效后，工控机每秒走一遍：读快照，算净负荷，算红线，选目标，把目标压进红线以内。',`傍晚这一秒，值班员要求放 ${E.req} kW，规则建议 ${E.dsite} kW，BMS 许可 ${E.dbms} kW，所以这一秒的答案是 ${E.fin} kW${E.bind?`，卡在 ${E.bind}`:''}。`],
+  spec:`<span class="tag">此刻策略长这样：一次计算</span><div class="calc">电表 <b>${sg(E.pgrid)}</b> ＋ PCS <b>${sg(E.pb)}</b> ＝ 净负荷 <b>${E.N} kW</b><br>站点最多放 <b>${E.dsite} kW</b>（留 ${I.grid.md} kW）<br>BMS 只许 <b>${E.dbms} kW</b><br>值班员要 <b>${E.req} kW</b><br>结果：<b>${E.fin} kW</b>${E.bind?`，卡在 ${E.bind}`:''}</div>`,
+  sum:'快照和决策记录',chips:['snapshot','quality','net','range','override']},
+ {zone:3,name:'设备执行',title:'PCS 执行，工控机读回来核对',
+  text:[`工控机通过网线把 ${E.fin} kW 写进 PCS 的功率设定。PCS 调整电力电子开关，把电池的直流电变成交流电送给工厂。`,`下一秒工控机读回 PCS 实测 ${E.fin} kW，电表 ${sg(E.after)} kW（仍在买电，没有倒送），才记“回读确认”。读回对不上就标“结果未知”，先查原因，不盲目重发。然后回到上一站，下一秒再来一遍。`],
+  spec:`<span class="tag">此刻策略长这样：设备上的一个数</span><dl><dt>写给 PCS</dt><dd>功率设定 0x500E ＝ ${rawSet.raw}（${hx(rawSet.u)}，即 ${E.fin.toFixed(1)} kW）</dd><dt>读回 PCS</dt><dd>实际功率 0x6039 ＝ ${rawSet.raw}</dd><dt>读回电表</dt><dd>0x016A：${sg(E.after)} kW，在买电</dd></dl><span class="state ok">回读确认</span>`,
+  sum:'Modbus 报文和命令记录',chips:['modbus','register','raw','readback','watchdog']}
+];
+const zones=['客户','云平台','EMS 工控机','现场设备'];
+
+/* ---------- moments of a day ---------- */
 const moments=[
- {k:'noon',label:'中午 12:00',flow:{pv:90,load:40,batt:-40,grid:-10,soc:63},title:'光伏多，储能充电',
-  p:['电表读到 −32 kW，PCS 在充 18 kW，净负荷 = −50 kW：光伏多出 50 kW。','留 3 kW 余量后最多能充 47 kW，BMS 只许充 40 kW，所以充 40 kW。多出来的约 10 kW 继续送上电网，这是允许的；绝不会反过来从电网买电充电池。'],
+ {k:'noon',label:'中午 12:00',flow:{pv:NO.pv,load:NO.load,batt:NO.target,grid:NO.after,soc:NO.soc},title:'光伏多，储能充电',
+  p:[`电表读到 ${mn(NO.pgrid)} kW，PCS 在充 ${-NO.pb} kW，净负荷 = ${mn(NO.N)} kW：光伏多出 ${-NO.N} kW。`,`留 ${I.grid.mc} kW 余量后最多能充 ${NO.csite} kW，BMS 只许充 ${NO.cbms} kW，所以充 ${-NO.target} kW。多出来的约 ${-NO.after} kW 继续送上电网，这是允许的；绝不会反过来从电网买电充电池。`],
   tags:[['g','光伏余电充电'],['r','禁止市电充电'],['r','BMS 充电许可']],price:'12 月中午为平段；3–5 月、9–11 月 11:00–14:00 是低谷。'},
- {k:'eve',label:'傍晚 19:00',flow:{pv:5,load:53,batt:30,grid:18,soc:72},title:'用电高峰，储能放电',
-  p:['就是“一秒钟”里的算例：净负荷 48 kW，站点最多放 44 kW，BMS 只许 30 kW，所以放 30 kW。','放电后电表 +18 kW，站仍在从电网买电，没有倒送。'],
-  tags:[['g','本地负荷放电'],['r','防逆流'],['r','BMS 放电许可']],price:'16:00–24:00 全年是电价高峰，这时放电最值钱。'},
- {k:'night',label:'深夜 03:00',flow:{pv:0,load:9,batt:0,grid:9,soc:40},title:'负荷小，储能待命',
-  p:['工厂只用 9 kW，没到 20 kW 的放电启动阈值，规则不提目标，储能不动，电全部从电网买。','这时是电价低谷。如果客户选择“避开低谷”的放电时段窗口，即使负荷超过阈值，自动放电也会等到平段或高峰。'],
+ {k:'eve',label:'傍晚 19:00',flow:{pv:D.eve.pv,load:D.eve.load,batt:E.fin,grid:E.after,soc:E.soc},title:'用电高峰，储能放电',
+  p:[`就是“一秒钟”里的算例：净负荷 ${E.N} kW，站点最多放 ${E.dsite} kW，BMS 只许 ${E.dbms} kW，所以放 ${E.fin} kW。`,`放电后电表 ${sg(E.after)} kW，站仍在从电网买电，没有倒送。`],
+  tags:[['g','负荷跟随放电'],['r','防逆流'],['r','BMS 放电许可']],price:'16:00–24:00 全年是电价高峰，这时放电最值钱。'},
+ {k:'night',label:'深夜 03:00',flow:{pv:0,load:NI.load,batt:0,grid:NI.N,soc:NI.soc},title:'负荷小，储能待命',
+  p:[`工厂只用 ${NI.N} kW，没到 ${I.discharge.start} kW 的放电启动阈值，规则不提目标，储能不动，电全部从电网买。`,'这时是电价低谷。如果客户选择“避开低谷”的放电时段窗口，即使负荷超过阈值，自动放电也会等到平段或高峰。'],
   tags:[['g','启动阈值'],['g','放电时段窗口']],price:'0:00–7:00 是电价低谷（3–5 月、9–11 月为 0:00–6:00）。'},
- {k:'out',label:'突然停电',flow:{pv:0,load:0,batt:0,grid:0,soc:55,outage:true},title:'市电停了',
+ {k:'out',label:'突然停电',flow:{pv:0,load:0,batt:0,grid:0,soc:D.outage.soc,outage:true},title:'市电停了',
   p:['低压进线和光伏总开关失电分闸，分闸信号送到工控机；PCS 报交流欠压停机，电表也断电掉线。工控机判断进入离网状态，停止并网策略并告警。','让储能接手给工厂供电（离网模式）属于另行签认的功能。备电预留保证那时电池里还有电可用。恢复并网由现场人工合闸。'],
   tags:[['r','备电预留'],['g','离网状态识别'],['r','另行签认：离网切换']],price:'停电时电价时段不起作用。'}
 ];
-const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-const C=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- quiz ---------- */
+const idx=(vals,x)=>vals.indexOf(x);
+const negM=enc.s32(NO.after,mScale()),chg=enc.i16(NO.target,0.1);
+const qs=[
+ [`值班员要求放电 ${E.req} kW，站点允许 ${E.dsite} kW，BMS 允许 ${E.dbms} kW。最终放多少？`,[`${E.req} kW`,`${E.dsite} kW`,`${E.dbms} kW`,'0'],idx([E.req,E.dsite,E.dbms,0],E.fin),`取能满足所有红线的最大值：${E.fin} kW${E.bind?`，卡在 ${E.bind}`:''}。人工覆盖也越不过红线。`],
+ [`平台显示“${D.rel.bad} 已下发”。现场工控机正在运行哪个版本？`,[D.rel.bad,'还是原来的版本','两个一起'],1,'“已下发”只代表消息发出。工控机检查并回执“已生效”之前，现场仍运行原版本。'],
+ [`中午光伏多出 ${-NO.N} kW，余量 ${I.grid.mc} kW，BMS 允许充 ${NO.cbms} kW。储能充多少？`,[`${-NO.N} kW`,`${NO.csite} kW`,`${NO.cbms} kW`],idx([-NO.N,NO.csite,NO.cbms],-NO.target),`站点允许充 ${-NO.N} − ${I.grid.mc} = ${NO.csite} kW，BMS 只许 ${NO.cbms} kW，取 ${-NO.target} kW。剩下的光伏继续上网，不会从电网买电来充。`],
+ ['外网断了，储能还按策略工作吗？',['停止工作','照常按已生效版本工作','改成人工操作'],1,'边缘自治：工控机按本地已生效的版本继续采集、计算、控制，网通后补传数据。'],
+ [`深夜工厂只用 ${NI.N} kW，放电启动阈值是 ${I.discharge.start} kW。储能会放电吗？`,[`会，放 ${NI.N} kW`,'不会'],1,'净负荷没到启动阈值，规则不提目标。同时这段时间是电价低谷，把电留到高峰更划算。'],
+ ['策略目标和硬约束冲突时，听谁的？',['策略目标','硬约束','看优先级'],1,'优先级只用来在几个目标之间挑一个；硬约束对所有目标都有效，永远听红线的。'],
+ [`并网点电表 0x016A 读到两个寄存器 ${hws(negM.words)}，PT = ${CM.PT}、CT = ${CM.CT}。并网点功率是多少？`,[`${big(negM.u*mScale())} kW，在买电`,`${mn(NO.after)} kW，在往电网送电`,`${mn(negM.raw*0.001,3)} kW，几乎没动`],1,`这是 4 字节有符号数，补码 ${hx(negM.u,8)} 就是 ${negM.raw}；${negM.raw} × ${CM.PT} × ${CM.CT} × 0.001 = ${mn(NO.after)} kW。负数表示上网（方向以现场核对为准）。第一个选项是把它当成无符号数，第三个是忘了乘 CT。`],
+ [`要让 PCS 充电 ${-NO.target} kW，往 0x500E 写什么？`,[`${-NO.target}`,`${-chg.raw}`,`${mn(chg.raw,0)}（${hx(chg.u)}）`,`${mn(NO.target,0)}`],2,`0x500E 单位 kW、放大 10 倍，负数表示充电：${mn(NO.target,0)} × 10 = ${mn(chg.raw,0)}，16 位补码是 ${hx(chg.u)}。写 ${-chg.raw} 会变成放电 ${-NO.target} kW。`],
+ [`网络抖了一下，工控机收到两条一模一样的 ${D.rel.to} 发布消息。会怎样？`,[`${D.rel.to} 生效两次`,'按请求 ID 和版本去重，只生效一次','两条都拒绝'],1,'MQTT QoS 1 保证“至少送到一次”，所以会有重复。工控机按请求 ID 和配置版本去重，只切换一次；平台按回执更新状态。']
+];
+
+/* ---------- communication links and decoder ---------- */
+const links=[
+ ['平台 ⇄ 工控机','互联网，TLS 加密',`MQTT，QoS 1；主题前缀 <span class="mono">aether/v1/{site_id}/{edge_id}/</span>；每台 EMS 独立凭证`,'遥测按上报周期；配置按需',`上行 telemetry、status、alarm、event、heartbeat、decision；下行 config/desired，回执 config/reported`,'§10.1'],
+ ['工控机 → PCS','以太网',`Modbus TCP，工控机是客户端；PCS 出厂地址 <span class="mono">${CM.pcsIp}</span>，端口可设；读 03，写 06/10`,`每个策略周期（台架起点 ${CM.cycleS} s）；心跳每周期`,'写 0x500E、0x508E；读 0x6039、0x6057、0x605C','[15] §2–§3'],
+ ['工控机 → 防逆流表','RS485-1，独占',`Modbus RTU，地址 1–247，1200–19200 bit/s；只支持 03/10。示例：地址 ${CM.meterAddr}、${CM.baud} bit/s、8N1`,`约 ${CM.meterPollMs} ms`,'读 0x016A 总有功（4 字节）','[17] §9.1；§7'],
+ ['工控机 → BMS','RS485 或以太网，现场定',`Modbus RTU 出厂地址 ${CM.bmsAddr}、9600 bit/s、8N1，或 TCP 端口 502；实时量是输入寄存器，读用 04`,'每个策略周期','读 0101、0111、0112、0115 等（二级架构第 1 簇）','[16] §1、§4'],
+ ['浏览器 → 平台','互联网，HTTPS','REST/JSON + SSE；例 <span class="mono">GET /api/v1/sites/{siteId}/snapshot</span>','打开页面时；状态变化实时推送','快照、告警、命令和回执状态','§3']
+];
+const PTS=[
+ {id:'mtr',btn:'电表 · 总有功',dev:'MTR1 防逆流表（安科瑞 DTSD1352）',link:`RS485-1 · Modbus RTU · 从站地址 ${CM.meterAddr}`,reg:0x016A,regTxt:'0x016A',fc:3,kind:'s32',unit:'kW',min:-125,max:125,step:0.1,def:E.pgrid,
+  quick:[[E.pgrid,'傍晚下发前'],[E.after,'下发后'],[NO.after,'中午上网']],type:'4 字节有符号整数（补码），高位字在前',scale:ct=>`读数 × PT ${CM.PT} × CT ${ct} × 0.001`,sign:'正 = 从电网买电，负 = 往电网送电（以现场已知工况核对）',src:'[17] 安科瑞 V2.19 §9.1、§9.7'},
+ {id:'set',btn:'PCS · 功率设定',dev:`${S.pcs} 恩玖 PCS`,link:`以太网 · Modbus TCP · ${CM.pcsIp}`,reg:0x500E,regTxt:'0x500E',fc:6,kind:'i16',sc:0.1,unit:'kW',min:-125,max:125,step:0.1,def:E.fin,write:true,
+  quick:[[E.fin,'傍晚放电'],[NO.target,'中午充电'],[0,'待命']],type:'16 位有符号整数（补码），读写',scale:()=>'放大 10 倍（× 0.1 kW）',sign:'正 = 放电，负 = 充电',src:'[15] 恩玖 V1.9 §3；V1.6 起替代 0x0D57'},
+ {id:'act',btn:'PCS · 实际功率',dev:`${S.pcs} 恩玖 PCS`,link:`以太网 · Modbus TCP · ${CM.pcsIp}`,reg:0x6039,regTxt:'0x6039',fc:3,kind:'i16',sc:0.1,unit:'kW',min:-125,max:125,step:0.1,def:E.pb,
+  quick:[[E.pb,'下发前'],[E.fin,'下发后'],[NO.target,'中午充电']],type:'16 位有符号整数（补码），只读',scale:()=>'放大 10 倍（× 0.1 kW）',sign:'正 = 放电，负 = 充电',src:'[15] 恩玖 V1.9 §3'},
+ {id:'idis',btn:'BMS · 允许放电电流',dev:'行一 BMS（二级架构 · 第 1 簇）',link:`RS485 · Modbus RTU · 从站地址 ${CM.bmsAddr}`,reg:111,regTxt:'0111（十进制）',fc:4,kind:'u16',sc:0.1,off:0,unit:'A',min:0,max:300,step:0.1,def:E.bmsDisA,
+  quick:[[E.bmsDisA,`傍晚，约 ${E.dbms} kW`],[0,'BMS 禁止放电']],type:'16 位无符号整数',scale:()=>'× 0.1 A，偏移 0',sign:'只有大小，没有方向',src:'[16] 行一 V2.0 §3、§4'},
+ {id:'ibat',btn:'BMS · 电池电流',dev:'行一 BMS（二级架构 · 第 1 簇）',link:`RS485 · Modbus RTU · 从站地址 ${CM.bmsAddr}`,reg:102,regTxt:'0102（十进制）',fc:4,kind:'u16',sc:0.1,off:-3200,unit:'A',min:-200,max:200,step:0.1,def:E.battA,
+  quick:[[E.battA,`放电，约 ${E.pb} kW`],[NO.battA,`充电，约 ${-NO.target} kW`],[0,'静置']],type:'16 位无符号整数 + 偏移量（不用补码）',scale:()=>'× 0.1 A，再加偏移 −3200 A',sign:'正 = 放电，负 = 充电',src:'[16] 行一 V2.0 §3、§4'},
+ {id:'soc',btn:'BMS · SOC',dev:'行一 BMS（二级架构 · 第 1 簇）',link:`RS485 · Modbus RTU · 从站地址 ${CM.bmsAddr}`,reg:115,regTxt:'0115（十进制）',fc:4,kind:'u16',sc:0.01,off:0,unit:'%',min:0,max:100,step:0.1,def:E.soc,
+  quick:[[E.soc,'傍晚'],[I.limits.reserve,'到备电预留'],[I.limits.protect,'低 SOC 保护']],type:'16 位无符号整数',scale:()=>'× 0.01 %',sign:'0–100%',src:'[16] 行一 V2.0 §3、§4'}
+];
+const decs=sc=>sc>=1?0:Math.min(3,Math.ceil(-Math.log10(sc)-1e-9));
+
+/* ---------- parameter dictionary ---------- */
+const LAY={
+ dev:{name:'设备点表',who:'厂家固件',where:'设备模板（按厂家和固件版本）',when:'几乎不变，换固件要重核',how:'对照手册和抓包核验后启用'},
+ site:{name:'站点档案',who:'现场核实，客户签认',where:'站点档案和设备绑定',when:'投运时定',how:'改动要重新签认、复测'},
+ str:{name:'策略参数',who:'实施人员配置，客户签认，审批员发布',where:'策略实例，随版本包下发',when:'跟着版本走',how:'改参数 → 试算 → 审批 → 发布新版本'},
+ run:{name:'运行数据',who:'设备实测和工控机计算',where:'快照、决策和命令记录',when:'每个周期',how:'不能人为改；都带时间和质量'}
+};
+const STC={'手册定义':'ok','原文值':'ok','客户资料':'ok','示例':'ex','演示值':'ex','实测':'rt','计算':'rt','回读':'rt','另行签认':'sep','禁止写入':'sep'};
+const stc=t=>STC[t]||(t.startsWith('待')?'tbd':'ok');
+const R=[
+ ['dev','PCS 有功功率设定','PCS 0x500E','I16 读写；kW，放大 10 倍；正放电、负充电；写 06/10',`${E.fin} kW → ${rawSet.raw}（${hx(rawSet.u)}）`,'[15] §1、§3','待固件确认'],
+ ['dev','PCS 交流总有功','PCS 0x6039','I16 只读；kW，放大 10 倍；正放电、负充电',`${rawP.raw} → ${E.pb} kW`,'[15] §3','手册定义'],
+ ['dev','PCS 工作状态','PCS 0x6057','位组合：Bit0+Bit8 并网运行，Bit0+Bit2 待机，Bit6 故障','0x0101 → 并网运行','[15] §3','手册定义'],
+ ['dev','PCS 并离网状态','PCS 0x605C','U16 枚举：2 待机，3 离网运行，4 并网运行，5 故障','4 → 并网运行','[15] §3','待固件确认'],
+ ['dev','PCS 降额系数','PCS 0x602E','I16 只读，÷ 4096；固件 5.13.0 起','4096 → 1.00','[15] §3','待固件确认'],
+ ['dev','PCS 开关机','PCS 0x0291','I16 读写：1 开机，0 关机','开机约 10 s 后才接功率','[15] §4.2','手册定义'],
+ ['dev','PCS 心跳','PCS 0x508E','U16 读写，0–255','每周期加 1，循环','[15] §3','手册定义'],
+ ['dev','PCS 通信故障时间阈值','PCS 0x1648','U16 读写；国内机型 s × 1，国外机型 s × 100','手册例 120 → 120 s','[15] §1、§3','待确认机型'],
+ ['dev','BMS 电池组总电压','BMS 0101（二级）/ 0001（三级）','U16 输入寄存器；0.1 V',`${rawV.raw} → ${S.battV.toFixed(1)} V`,'[16] §4','待柜厂确认'],
+ ['dev','BMS 电池组电流','BMS 0102 / 0002','U16；0.1 A，偏移 −3200 A；放电正、充电负',`${enc.u16(E.battA,0.1,-3200).raw} → +${E.battA} A`,'[16] §3、§4','手册定义'],
+ ['dev','BMS 最大允许放电电流','BMS 0111 / 0013','U16；0.1 A',`${rawI.raw} → ${E.bmsDisA} A`,'[16] §4','待柜厂确认'],
+ ['dev','BMS 最大允许充电电流','BMS 0112 / 0014','U16；0.1 A',`${enc.u16(NO.bmsChgA,0.1).raw} → ${NO.bmsChgA} A`,'[16] §4','待柜厂确认'],
+ ['dev','BMS SOC','BMS 0115 / 0017','U16；0.01 %',`${rawS.raw} → ${E.soc.toFixed(2)} %`,'[16] §4','待柜厂确认'],
+ ['dev','BMS 高压上下电','BMS 3000（保持寄存器）','U16：1 上电，2 下电','驱动层拒绝写入','[16] §4.4','另行签认'],
+ ['dev','电表 总有功','MTR1 0x016A','4 字节有符号，高位字在前；× PT × CT × 0.001 kW；读 03',`${rawM.raw} → ${sg(E.pgrid)} kW`,'[17] §9.1、§9.7','待现场核对方向'],
+ ['dev','电表 电压 / 电流变比','MTR1 0x008D / 0x008E','U16 读写',`PT ${CM.PT}，CT ${CM.CT}`,'[17] §9.1','待核对 CT 铭牌'],
+ ['dev','电表 分相逆向标志','MTR1 0x008F Bit6–8','位：A、B、C 相逆向','0 → 无逆向','[17] §9.1','手册定义'],
+ ['dev','消防 告警等级','FLS 0x0B 低 3 位','2 = 二级告警','0 → 正常；与 DI4 交叉核对','[18]','手册定义'],
+ ['dev','消防 启动灭火指令','FLS 0x0F','—','驱动层拒绝写入','[18]','禁止写入'],
+ ['site','PCS 网络地址','站点档案 · '+S.pcs,'IPv4 + 端口；Modbus TCP，EMS 是客户端',`${CM.pcsIp}（出厂）· 端口可设`,'[15] §2','待现场确认'],
+ ['site','防逆流表通讯','MTR1 · RS485-1（独占）','RTU：地址 1–247；1200–19200 bit/s；无校验或偶校验',`地址 ${CM.meterAddr} · ${CM.baud} · 8N1`,'[17] §9.1','示例'],
+ ['site','BMS 通讯','站点档案 · BMS','RTU 出厂地址 1、9600、8N1，或 TCP 端口 502',`RTU · 地址 ${CM.bmsAddr}`,'[16] §1','待现场确认'],
+ ['site','BMS 架构','站点档案','二级读第 1 簇；三级读 BAU 汇总区','二级（与演示一致）','[16] §3；§5','待柜厂确认'],
+ ['site','电池容量和折算电压','站点档案','kWh；V',`${S.kwh} kWh · ${S.battV} V`,'客户资料；演示折算口径','待柜厂确认'],
+ ['site','BMS 电流折算功率','站点档案','P = V × I × 换算系数','系数 1，未含裕度','§7','待签认'],
+ ['site','PCS 额定功率','站点档案 · '+S.pcs,'kW',`${S.pcsKw}`,'客户资料','客户资料'],
+ ['site','并网点 PT / CT','MTR1 0x008D / 0x008E','变比',`${CM.PT} × ${CM.CT}（500/5 A）`,'§5.1','示例'],
+ ['site','并网点功率方向','站点档案','正 = 从电网买电','用已知进口、出口工况核对','§5.1','待签认'],
+ ['site','PCS 心跳超时（写入 0x1648）','站点档案','秒','秒级；手册例 120 s 太长','§8','待签认'],
+ ['site','防逆流表轮询周期','站点档案','ms',`约 ${CM.meterPollMs}`,'§7','待台架实测'],
+ ['site','策略周期','站点档案','s',`${CM.cycleS}（台架起点）`,'§6','待台架实测'],
+ ['site','快照最大时间差','站点档案','s','由台架确定','§5；附录 A.1','待台架实测'],
+ ['str','充电启动逆流阈值',`${I.charge.id} ${I.charge.type}`,'kW，范围 0–125',`${I.charge.start}（方案建议 5–10）`,'[14]；§7','原文值'],
+ ['str','充电退出阈值',I.charge.id,'kW，范围 0–125',`${I.charge.exit}`,'演示原型','示例'],
+ ['str','充电持续时间',I.charge.id,'s，范围 0–600',`${I.charge.hold}`,'演示原型','示例'],
+ ['str','充电 SOC 上限',I.charge.id,'%，范围 50–100',`${I.charge.soc}`,'[14]','原文值'],
+ ['str','放电启动净负荷阈值',`${I.discharge.id} ${I.discharge.type}`,'kW，范围 0–125',`${I.discharge.start}`,'[14]','原文值'],
+ ['str','放电退出阈值',I.discharge.id,'kW，范围 0–125',`${I.discharge.exit}`,'演示原型','示例'],
+ ['str','放电持续时间',I.discharge.id,'s，范围 0–600',`${I.discharge.hold}`,'演示原型','示例'],
+ ['str','放电时段窗口',I.discharge.id,'全天 / 避开低谷 / 仅高峰与尖峰',I.discharge.window,'§7；[20]','待签认'],
+ ['str','优先级',I.discharge.id,'0–1000',`${I.discharge.priority}`,'§6.1','示例'],
+ ['str','余电裕度 Mc',`${I.grid.id} ${I.grid.type} · 红线`,'kW，范围 0–50',`${I.grid.mc}`,'§7','待台架实测'],
+ ['str','进口裕度 Md',`${I.grid.id} · 红线`,'kW，范围 0–50',`${I.grid.md}`,'§7','待台架实测'],
+ ['str','备电预留 SOC',`${I.limits.id} ${I.limits.type} · 红线`,'%，范围 0–60',`${I.limits.reserve}（建议 20–30）`,'§7；[22, 23]','待签认'],
+ ['str','低 SOC 保护值',`${I.limits.id} · 红线`,'%，范围 0–30',`${I.limits.protect}`,'§7','待签认'],
+ ['run','并网点有功 Pgrid','快照 ← MTR1 0x016A','kW，正 = 买电',sg(E.pgrid),'§7','实测'],
+ ['run','储能有功 Pb','快照 ← PCS 0x6039','kW，正 = 放电',sg(E.pb),'§7','实测'],
+ ['run','SOC','快照 ← BMS 0115','%',`${E.soc}`,'§7','实测'],
+ ['run','BMS 放电许可 Dbms','快照 ← BMS 0111 × 0101','kW',`${E.dbms}（${E.bmsDisA} A × ${S.battV} V）`,'§7','计算'],
+ ['run','净负荷 N','决策记录','N = Pgrid + Pb',`${E.N}`,'§7','计算'],
+ ['run','站点放电许可 Dsite','决策记录','max(0, N − Md)',`${E.dsite}`,'§7','计算'],
+ ['run','允许区间','决策记录','[−min(C…), min(D…)]',`[0, ${E.cap}]`,'§7','计算'],
+ ['run','最终目标','决策记录 → 命令','kW',`${E.fin}`,'§7','计算'],
+ ['run','设定值回读','命令记录 ← PCS 0x500E','原始值',`${rawSet.raw}`,'§8','回读'],
+ ['run','执行后并网点','快照 ← MTR1 0x016A','kW',sg(E.after),'§10.2','实测']
+];
 
 /* ---------- route map ---------- */
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const C=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
 let st=0;
-const rSvg=document.getElementById('routeSvg');
+const rSvg=A('routeSvg');
 function drawRoute(){
  const W=rSvg.clientWidth||rSvg.parentNode.clientWidth;
  const vert=W<640, unit=[1,2,2,1];
@@ -364,20 +801,22 @@ function drawRoute(){
 }
 function showStation(){
  const s=stations[st];
- document.getElementById('stZone').textContent=zones[s.zone];
- document.getElementById('stTitle').textContent=s.title;
- document.getElementById('stText').innerHTML=s.text.map(t=>`<p>${esc(t)}</p>`).join('');
- document.getElementById('stSpec').innerHTML=s.spec;
- document.getElementById('stChips').innerHTML=s.chips.map(id=>{const g=gloss.find(x=>x[0]===id);return `<a href="#g-${id}">${g[1]}</a>`}).join('');
- document.getElementById('stCount').textContent=`第 ${st+1} 站，共 6 站`;
- document.getElementById('prev').disabled=st===0;
- document.getElementById('next').textContent=st===5?'回到“每秒计算”':'下一站';
+ A('stZone').textContent=zones[s.zone];
+ A('stTitle').textContent=s.title;
+ A('stText').innerHTML=s.text.map(t=>`<p>${esc(t)}</p>`).join('');
+ A('stSpec').innerHTML=s.spec;
+ A('stChips').innerHTML=s.chips.map(id=>{const g=gloss.find(x=>x[0]===id);return `<a href="#g-${id}">${g[1]}</a>`}).join('');
+ A('stCount').textContent=`第 ${st+1} 站，共 ${stations.length} 站`;
+ A('prev').disabled=st===0;
+ A('next').textContent=st===5?'回到“每秒计算”':'下一站';
+ A('engSum').innerHTML=`<span class="badge">示意格式</span> 第 ${st+1} 站：${s.sum}`;
+ A('engBody').innerHTML=eng[st]();
  drawRoute();
 }
-document.getElementById('prev').addEventListener('click',()=>{if(st>0){st--;showStation()}});
-document.getElementById('next').addEventListener('click',()=>{st=st===5?4:st+1;showStation()});
+A('prev').addEventListener('click',()=>{if(st>0){st--;showStation()}});
+A('next').addEventListener('click',()=>{st=st===5?4:st+1;showStation()});
 rSvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g){st=+g.dataset.i;showStation()}});
-document.getElementById('journey').addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowRight'&&st<5){st++;showStation()}if(e.key==='ArrowLeft'&&st>0){st--;showStation()}});
+A('journey').addEventListener('keydown',e=>{if(e.target.matches('input,textarea,summary'))return;if(e.key==='ArrowRight'&&st<5){st++;showStation()}if(e.key==='ArrowLeft'&&st>0){st--;showStation()}});
 
 /* ---------- site diagram (power solid, data dashed) ---------- */
 function site(svg,f,comm){
@@ -424,25 +863,116 @@ function site(svg,f,comm){
 }
 
 /* ---------- arbiter ---------- */
-const presets=[[60,44,30,false],[60,12,30,false],[60,44,0,false],[60,44,30,true]];
-const A=id=>document.getElementById(id);
+const presets=[[E.req,E.dsite,E.dbms,false],[E.req,12,E.dbms,false],[E.req,E.dsite,0,false],[E.req,E.dsite,E.dbms,true]];
+['aReq','aSite','aBms'].forEach(id=>A(id).max=S.pcsKw);
 function arb(){
  const req=+A('aReq').value,s=+A('aSite').value,b=+A('aBms').value,res=A('aRes').checked;
  A('oReq').textContent=req+' kW';A('oSite').textContent=s+' kW';A('oBms').textContent=b+' kW';
- const lims=[['站点允许',s],['BMS 允许',b],['PCS 最大',125],['备电预留',res?0:null]].filter(x=>x[1]!==null);
+ const lims=[['站点允许',s],['BMS 允许',b],['PCS 最大',S.pcsKw],['备电预留',res?0:null]].filter(x=>x[1]!==null);
  const cap=Math.min(...lims.map(x=>x[1])),fin=Math.min(req,cap),bind=req<=cap?null:lims.find(x=>x[1]===cap)[0];
  A('aOut').innerHTML=fin+'<small> kW</small>';
  A('aWhy').textContent=bind?`想放 ${req} kW，但红线“${bind}”只给 ${cap} kW，所以这一秒放 ${fin} kW。`:`想放的 ${req} kW 在所有红线以内，照做。`;
- const row=(n,v,cls)=>`<div class="bar ${cls}"><span>${n}</span><i><b style="width:${v/125*100}%"></b></i><em>${v} kW</em></div>`;
+ const row=(n,v,cls)=>`<div class="bar ${cls}"><span>${n}</span><i><b style="width:${v/S.pcsKw*100}%"></b></i><em>${v} kW</em></div>`;
  A('aBars').innerHTML=row('想放多少',req,'req')+lims.map(([n,v])=>row(n,v,n===bind?'bind':'')).join('')+row('最终放电',fin,'fin');
 }
 ['aReq','aSite','aBms','aRes'].forEach(id=>A(id).addEventListener('input',arb));
 document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.p];A('aReq').value=p[0];A('aSite').value=p[1];A('aBms').value=p[2];A('aRes').checked=p[3];arb()}));
-A('aReq').value=60;A('aSite').value=44;A('aBms').value=30;arb();
+A('aReq').value=presets[0][0];A('aSite').value=presets[0][1];A('aBms').value=presets[0][2];arb();
 
 /* ---------- one second ---------- */
-let sec=0;const secFlows=[{pv:5,load:53,batt:36,grid:12,soc:72},{pv:5,load:53,batt:30,grid:18,soc:72}];
+A('steps').innerHTML=[
+ `<b>读快照。</b>同一时刻读电表 <b>${sg(E.pgrid)} kW</b>（在买电）、PCS <b>${sg(E.pb)} kW</b>（电池在放电）、BMS 许可 <b>${E.dbms} kW</b>、SOC <b>${E.soc}%</b>。几个读数凑成一张“快照”，过期的读数不能用。`,
+ `<b>算站里真正要多少电。</b>${E.pgrid} + ${E.pb} = <b>${E.N} kW</b>。意思是：如果储能不动，站里要从电网买 ${E.N} kW。这叫“净负荷”。`,
+ `<b>算红线。</b>站点最多放 ${E.N} − ${I.grid.md} = <b>${E.dsite} kW</b>，留 ${I.grid.md} kW 给电网，防止负荷一掉就倒送；BMS 只许 <b>${E.dbms} kW</b>；PCS 最大 ${S.pcsKw} kW；电量 ${E.soc}% 没到备电预留 ${I.limits.reserve}%。`,
+ `<b>选目标。</b>放电规则建议 ${E.dsite} kW；值班员要求 <b>${E.req} kW</b>，人工覆盖优先。`,
+ `<b>压进红线。</b>${E.req}、${E.dsite}、${E.dbms}、${S.pcsKw} 里取能满足全部红线的值：<b>${E.fin} kW</b>${E.bind?`，卡在 ${E.bind}`:''}。`,
+ `<b>下发并回读。</b>把 ${E.fin} kW 写给 PCS（往 0x500E 写 ${rawSet.raw}）；下一秒读回 PCS 实测 <b>${E.fin} kW</b>，电表变成 <b>${sg(E.after)} kW</b>：仍在买电，没有倒送。记一笔“回读确认”。`
+].map(t=>`<li><span>${t}</span></li>`).join('');
+A('secAfter').textContent=`下发 ${E.fin} kW 后`;
+let sec=0;const secFlows=[{pv:D.eve.pv,load:D.eve.load,batt:E.pb,grid:E.pgrid,soc:E.soc},{pv:D.eve.pv,load:D.eve.load,batt:E.fin,grid:E.after,soc:E.soc}];
 document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{sec=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));site(A('secSvg'),secFlows[sec])}));
+
+/* ---------- links table ---------- */
+const heads=['链路','走什么线','协议与通讯参数','多久一次','传什么','出处'];
+A('links').tBodies[0].innerHTML=links.map(r=>`<tr>${r.map((c,i)=>`<td${i?` data-l="${heads[i]}"`:''}>${c}</td>`).join('')}</tr>`).join('');
+
+/* ---------- decoder ---------- */
+let dp=0;
+A('decPts').innerHTML=PTS.map((p,i)=>`<button class="btn" type="button" data-pt="${i}" aria-pressed="${i===0}">${p.btn}</button>`).join('');
+function setPoint(i){
+ dp=i;const p=PTS[i],v=A('decVal');
+ v.min=p.min;v.max=p.max;v.step=p.step;v.value=p.def;
+ A('decPts').querySelectorAll('[data-pt]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pt===i)));
+ A('decQuick').innerHTML=p.quick.map(([x,t])=>`<button class="btn" type="button" data-qv="${x}">${t} ${sg(x,2)} ${p.unit}</button>`).join('');
+ A('decCtWrap').hidden=p.kind!=='s32';
+ decode();
+}
+function decode(){
+ const p=PTS[dp],v=+A('decVal').value,ct=+A('decCt').value;
+ const sc=p.kind==='s32'?mScale(ct):p.sc,off=p.off||0,dg=Math.max(decs(sc),p.id==='soc'?2:0);
+ const e=p.kind==='s32'?enc.s32(v,sc):p.kind==='i16'?enc.i16(v,sc):enc.u16(v,sc,off);
+ const back=+(e.raw*sc+off).toFixed(dg);
+ A('decOut').textContent=`${sg(back,dg)} ${p.unit}`;
+ const mean={mtr:back>0?'在从电网买电':back<0?'在往电网送电':'不进不出',set:back>0?'放电':back<0?'充电':'待命',act:back>0?'放电':back<0?'充电':'待命',idis:back>0?'BMS 允许放这么大电流':'BMS 禁止放电',ibat:back>0?'放电':back<0?'充电':'静置',soc:'剩余电量'}[p.id];
+ const toInt={s32:`${mn(back,dg)} ÷ (${CM.PT} × ${ct} × 0.001)`,i16:`${mn(back,dg)} × 10`,u16:off?`(${mn(back,dg)} + ${-off}) × 10`:`${fx(back,dg)} ÷ ${sc}`}[p.kind];
+ const inReg={s32:e.raw<0?'负数用补码；4 字节占两个寄存器，高位字在前':'4 字节占两个寄存器，高位字在前',i16:e.raw<0?'负数用 16 位补码':'16 位，正数直接放',u16:off?'不用补码：先加 3200 A 偏移，再放大 10 倍':'16 位无符号整数'}[p.kind];
+ const steps=p.write
+  ?[['① 工控机算出目标',`${sg(back,dg)} kW`,mean],['② 换成整数',mn(e.raw,0),toInt],['③ 放进寄存器',hws(e.words),inReg],['④ PCS 执行',`${mn(back,dg)} kW`,'下一周期读回 0x500E 和 0x6039 核对']]
+  :[['① 现场的实际量',`${sg(back,dg)} ${p.unit}`,mean],['② 设备换成整数',mn(e.raw,0),toInt],['③ 放进寄存器',hws(e.words),inReg],['④ 工控机解出来',`${sg(back,dg)} ${p.unit}`,'写进快照，带采集时间和质量']];
+ A('decPipe').innerHTML=steps.map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+ let f='';
+ if(p.id==='mtr'){const q=rtuQ(CM.meterAddr,3,p.reg,2),a=rtuA(CM.meterAddr,3,e.words);
+  f=frame('工控机问：从 0x016A 开始读 2 个寄存器',q)+frame('电表答：4 个数据字节',a,`这一问一答在 ${CM.baud} bit/s、8N1 下约 ${rtuMs(q,a)} ms（含帧间静默，不含电表应答时间）`)}
+ else if(p.write){const q=tcpQ(0x2A,CM.unit,6,p.reg,e.u);
+  f=frame('工控机写：功能码 06，写单个寄存器',q,'前 7 个字节是 Modbus TCP 报文头（MBAP）；恩玖手册注明“TCP 报文头不做处理”，事务号和单元号的回应方式以抓包为准')+frame('PCS 原样回应',q,'回应只说明 PCS 收下了这个数，做没做到要看回读')}
+ else if(p.id==='act'){const q=tcpQ(0x2B,CM.unit,3,p.reg,1);
+  f=frame('工控机问：功能码 03，读 1 个寄存器',q)+frame('PCS 答',tcpA(0x2B,CM.unit,3,e.words))}
+ else{const q=rtuQ(CM.bmsAddr,4,p.reg,1),a=rtuA(CM.bmsAddr,4,e.words);
+  f=frame(`工控机问：功能码 04，读输入寄存器 ${p.regTxt}`,q,`十进制 ${p.reg} 写进报文是 ${hx(p.reg)}。若协议地址从 1 起算，报文里应是 ${hx(p.reg-1)}：以抓包核验，这就是测点模板里的“地址基准”`)+frame('BMS 答',a,`${CM.baud} bit/s 下约 ${rtuMs(q,a)} ms`)}
+ A('decFrames').innerHTML=f;
+ const ooh=[];
+ if(p.id==='mtr'){const [hi,lo]=e.words,sw=lo*65536+hi,swS=sw>=2147483648?sw-4294967296:sw;
+  ooh.push(['当成无符号数',`${big(e.u*sc)} kW`,e.raw<0?'负数的补码被读成一个巨大的正数':'现在是正数，看不出问题；一旦往电网送电就会读错']);
+  ooh.push(['两个寄存器顺序读反',`${big(swS*sc)} kW`,'安科瑞手册的例子写明高位字在前']);
+  ooh.push(['忘了乘 PT × CT',`${mn(e.raw*0.001,3)} kW`,`小了 ${CM.PT*ct} 倍，防逆流等于失明`]);}
+ else if(p.id==='set'){
+  ooh.push(['忘了放大 10 倍',`写入 ${Math.round(back)} → PCS 执行 ${mn(Math.round(back)*0.1)} kW`,'只做到目标的十分之一']);
+  ooh.push(['正负号写反',`写入 ${-e.raw} → PCS 执行 ${mn(-back)} kW`,'该放电变成充电；“禁止市电充电”可能被破坏']);
+  ooh.push(['写到另一个功率点',`0x0D57`,'旧固件用 0x0D57。方案要求按现场固件只启用一个功率写点']);}
+ else if(p.id==='act'){
+  ooh.push(['当成无符号数',`${mn(e.u*sc)} kW`,e.raw<0?'充电时读成几千千瓦':'现在是正数，看不出问题；充电时才会读错']);
+  ooh.push(['忘了乘 0.1',`${mn(e.raw,0)} kW`,'大了 10 倍，回读永远对不上设定']);}
+ else if(p.id==='idis'){
+  ooh.push(['地址差了一位','读到 0112：允许充电电流','数看着也合理，最难发现；所以要写清地址基准并抓包核验']);
+  ooh.push(['把十进制 0111 当成十六进制 0x0111',`读到第 ${0x0111} 号寄存器`,'完全是另一个量']);
+  ooh.push(['比例用成 0.01',`${fx(e.raw*0.01,2)} A`,'许可小了 10 倍，储能几乎不放电']);}
+ else if(p.id==='ibat'){
+  ooh.push(['忘了加偏移量',`${fx(e.raw*0.1)} A`,'行一协议所有数都按无符号传，负数靠偏移量表示']);
+  ooh.push(['正负约定弄反',`${sg(-back)} A`,'行一和恩玖 PCS 都是放电为正，但电表是买电为正：每个点的方向都要单独确认']);}
+ else{
+  ooh.push(['比例用成 0.1',`${fx(e.raw*0.1)} %`,'超过 100%，应该被数据质量检查拦下']);
+  ooh.push(['地址差了一位','读到 0116：SOH 健康度','也是 0–100%，看着像 SOC']);}
+ A('decOops').innerHTML=ooh.map(([a,b,c])=>`<li><b>${a}</b> → ${b}<small>${c}</small></li>`).join('');
+ A('decInfo').innerHTML=[['设备',p.dev],['链路',p.link],['寄存器',p.regTxt],['功能码',fcName[p.fc]],['数据类型',p.type],['比例',p.scale(ct)],['方向',p.sign],['出处',p.src]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+}
+A('decPts').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(b)setPoint(+b.dataset.pt)});
+A('decQuick').addEventListener('click',e=>{const b=e.target.closest('[data-qv]');if(b){A('decVal').value=b.dataset.qv;decode()}});
+A('decVal').addEventListener('input',decode);
+A('decCt').addEventListener('change',decode);
+setPoint(0);
+
+/* ---------- dictionary ---------- */
+let lay=null;
+A('layers').innerHTML=Object.entries(LAY).map(([k,l])=>`<button type="button" data-lay="${k}" aria-pressed="false"><b><span class="lt ${k}"></span>${l.name}</b><span class="kv"><span>谁定</span><span>${l.who}</span><span>存在哪</span><span>${l.where}</span><span>多久变</span><span>${l.when}</span><span>怎么改</span><span>${l.how}</span></span></button>`).join('');
+const dh=['参数','在哪里','格式与比例','示例值','出处','状态'];
+A('dictTbl').tBodies[0].innerHTML=R.map(r=>`<tr data-lay="${r[0]}"><td><span class="lt ${r[0]}"></span>${r[1]}</td>${r.slice(2,6).map((c,i)=>`<td data-l="${dh[i+1]}">${esc(c)}</td>`).join('')}<td data-l="状态"><span class="st ${stc(r[6])}">${r[6]}</span></td></tr>`).join('');
+function dict(){
+ A('layers').querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lay===lay)));
+ let n=0;A('dictTbl').tBodies[0].querySelectorAll('tr').forEach(tr=>{const on=!lay||tr.dataset.lay===lay;tr.hidden=!on;if(on)n++});
+ A('dictNote').textContent=lay?`只看“${LAY[lay].name}”：${n} 项。再点一次看全部。`:`全部 ${R.length} 项，数字为傍晚算例和演示值。`;
+}
+A('layers').addEventListener('click',e=>{const b=e.target.closest('[data-lay]');if(!b)return;lay=lay===b.dataset.lay?null:b.dataset.lay;dict()});
+dict();
 
 /* ---------- a day ---------- */
 let mo=1;
@@ -455,14 +985,18 @@ function day(){
 A('daySeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mo=+b.dataset.m;A('daySeg').querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));day()});
 
 /* ---------- glossary & quiz ---------- */
-A('gloss').innerHTML=gloss.map(([id,t,d])=>`<div id="g-${id}"><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+A('gloss').innerHTML=gloss.map(([id,t,d])=>`<div id="g-${id}"><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join('');
 const answered={};
-A('quizList').innerHTML=qs.map(([q,opts],i)=>`<div class="q"><p>${i+1}. ${q}</p><div class="opts">${opts.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><div class="fb" id="fb${i}"></div></div>`).join('');
-function score(){const n=Object.keys(answered).length,ok=Object.values(answered).filter(Boolean).length;A('score').textContent=n?`　已答 ${n} / 6，答对 ${ok}。`:''}
+A('quizList').innerHTML=qs.map(([q,opts],i)=>`<div class="q"><p>${i+1}. ${esc(q)}</p><div class="opts">${opts.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join('')}</div><div class="fb" id="fb${i}"></div></div>`).join('');
+function score(){const n=Object.keys(answered).length,ok=Object.values(answered).filter(Boolean).length;A('score').textContent=n?`　已答 ${n} / ${qs.length}，答对 ${ok}。`:''}
 A('quizList').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.o,[, ,right,why]=qs[i];
  b.parentNode.querySelectorAll('.opt').forEach(x=>{x.classList.remove('right','wrong');if(+x.dataset.o===right)x.classList.add('right')});
  if(j!==right)b.classList.add('wrong');
  A('fb'+i).textContent=(j===right?'答对了。':'再想想：')+why;answered[i]=j===right;score()});
+
+/* ---------- numbers in static text come from D too ---------- */
+const V={pvKwp:S.pvKwp,pcsKw:S.pcsKw,kwh:S.kwh,dsite:E.dsite,dbms:E.dbms,req:E.req,pvE:D.eve.pv,loadE:D.eve.load,poll:CM.meterPollMs,qn:qs.length};
+document.querySelectorAll('[data-v]').forEach(el=>{el.textContent=V[el.dataset.v]});
 
 /* ---------- draw everything ---------- */
 const redraw=()=>{drawRoute();site(A('castSvg'),null,true);site(A('secSvg'),secFlows[sec]);site(A('daySvg'),moments[mo].flow)};
