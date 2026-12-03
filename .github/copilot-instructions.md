@@ -9,7 +9,7 @@ The main artifacts are:
 - `Aether_EMS_江苏鸿博_储能软件与管理平台技术方案_客户版.docx`: maintained customer-facing EMS technical proposal and the primary document source.
 - `Aether_EMS_江苏鸿博_储能软件与管理平台技术方案_客户版.html`: browser/PDF-oriented rendering of the technical proposal.
 - `Aether_工商业储能EMS厂商技术调研报告.html`: internal vendor research report and supporting rationale.
-- `work/ems-strategy-lesson.html`: standalone interactive lesson for non-specialists that follows one strategy from customer requirement to PCS readback, with engineer views of each record, a Modbus register decoder and a parameter dictionary.
+- `work/ems-strategy-lesson.html`: standalone interactive lesson for non-specialists that follows one strategy from customer requirement to PCS readback. It explains the strategy engine (types, instances, per-round arbitration, state machine and hysteresis) and includes engineer views of each record, a Modbus register decoder and a parameter dictionary.
 
 The `通讯协议及策略/` directory is ignored by Git in this checkout but is the intended location for vendor equipment manuals and the operating/protection strategy document. New references belong in the equipment subfolder that matches the cited role.
 

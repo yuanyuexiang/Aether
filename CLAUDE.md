@@ -92,6 +92,12 @@ The proposal HTML is about 3.3 MB because its 8 images are inlined as base64 `da
   - Device readings cite the §5 registers. I/O rows and protection linkage carry 首期 / 另行签认 labels that must follow §1.1.
 - `work/ems-strategy-lesson.html` is a standalone, self-contained page (no external files) that teaches a layperson how a strategy travels: customer words → rule on the platform → trial, approval and versioned release → EMS validates and acknowledges → one-second decision cycle → PCS write and readback.
   - It also explains goal / hard constraint / manual override (driving analogy plus a slider arbiter), the six roles in the site, four moments of a day, fallbacks, a glossary and a quiz.
+  - The 策略引擎 section follows §3 策略执行, §6 and §6.1:
+    - the four edge modules (runtime → engine → control, plus storage/MQTT);
+    - type vs instance vs decision, and why phase 1 has parameters instead of an expression engine;
+    - a per-round table where all six instances answer one snapshot (five scenarios plus the override toggle; the same arbitration as `strategyResult()` in the demo);
+    - the state list and a hysteresis chart built from `D.trace`, which is illustrative data.
+  - The 引擎的一秒钟 steps follow §6's seven-step cycle.
   - Each station has a collapsible 工程师视角 with the record at that step: requirement entry, strategy instance, `config/desired` package, `config/reported` receipt, snapshot and decision, Modbus frames and command record. Field names come from §6.1, §10.1 and §10.2 and the demo's `policyTypes`. The page marks them 示意格式 (schemas/ freezes the real format), so don't invent new field names there.
   - The 线上的一个数 section (links table plus a register decoder with Modbus TCP/RTU frames and CRC) and the 参数字典 section (55 rows in four layers: 设备点表 / 站点档案 / 策略参数 / 运行数据) cite registers, scaling and data types from [15]–[18]. Re-check them against the PDFs before changing them. Comm settings such as CT 100, meter address 1 and 832 V are labelled 示例 or 待… in the page.
   - Its terms and numbers must stay consistent with the proposal (V1.14 concepts such as 备电预留 and 放电时段窗口 included).
