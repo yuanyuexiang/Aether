@@ -125,6 +125,7 @@ select{min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--
 .check input{width:22px;height:22px;accent-color:var(--red)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .presets .btn{min-height:40px;padding:6px 12px;font-size:15px}
+.result.locked{color:var(--red)}
 .result{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1;color:var(--teal)}
 .result small{font-size:20px;font-weight:600}
 .why{margin:10px 0 16px;font-size:16px}
@@ -284,7 +285,7 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
   <details class="eng" id="eng"><summary>工程师视角<small id="engSum"></small></summary><div class="engBody" id="engBody"></div></details>
  </div>
 </header>
-<nav class="toc" aria-label="本页章节"><a href="#journey">策略的旅程</a><a href="#cast">认识角色</a><a href="#concepts">目标与红线</a><a href="#engine">策略引擎</a><a href="#second">引擎的一秒</a><a href="#wire">线上的一个数</a><a href="#dict">参数字典</a><a href="#day">一天里的策略</a><a href="#safety">出问题时</a><a href="#glossary">词汇小抄</a><a href="#quiz">自测</a></nav>
+<nav class="toc" aria-label="本页章节"><a href="#journey">策略的旅程</a><a href="#cast">认识角色</a><a href="#concepts">三类规则</a><a href="#engine">策略引擎</a><a href="#second">引擎的一秒</a><a href="#wire">线上的一个数</a><a href="#dict">参数字典</a><a href="#day">一天里的策略</a><a href="#safety">出问题时</a><a href="#glossary">词汇小抄</a><a href="#quiz">自测</a></nav>
 
 <section class="band" id="cast"><div class="wrap">
  <h2>先认识站里的六个角色</h2>
@@ -304,30 +305,33 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 </div></section>
 
 <section class="band alt" id="concepts"><div class="wrap">
- <h2>目标、红线、人工覆盖：用开车来理解</h2>
- <p class="lede">“策略”这个词其实包含三种不同的东西。方案里叫目标（Objective）、硬约束（Constraint）和人工覆盖（Override）。</p>
+ <h2>运行策略、硬约束和保护响应各管什么？</h2>
+ <p class="lede">同一台储能柜，傍晚可以帮工厂供电。要决定这一刻放多少电，EMS 要回答三个问题。</p>
  <div class="trio">
-  <div><span class="k goal">策略目标</span><h3>导航建议的车速</h3><p>规则根据现场情况提出“我想放多少电、充多少电”。例：傍晚工厂用电多，放电规则建议放 <span data-v="dsite">44</span> kW。</p></div>
-  <div><span class="k limit">硬约束 · 红线</span><h3>限速牌和红灯</h3><p>不管谁的意思都不能越过。例：放电不许往电网倒送电，不许用电网的电充电池，BMS 说最多 <span data-v="dbms">30</span> kW，PCS 最大 <span data-v="pcsKw">125</span> kW。</p></div>
-  <div><span class="k hand">人工覆盖</span><h3>交警临时指挥</h3><p>值班员可以临时说“放 <span data-v="req">60</span> kW”，替代规则的建议，有效期一到就交还给规则。但交警也不能让车开进河里：红线照样管着。</p></div>
+  <div><span class="k goal">运行策略</span><h3>希望放多少？</h3><p>站点净负荷为 48 kW，留出 4 kW 的进口裕度。本地负荷放电策略提出 <span data-v="dsite">44</span> kW 的自动目标。</p></div>
+  <div><span class="k limit">硬约束</span><h3>最多能放多少？</h3><p>本站允许放 <span data-v="dsite">44</span> kW，电池管理系统（BMS）只允许 <span data-v="dbms">30</span> kW。两条限制都要满足，所以最多放 <span data-v="dbms">30</span> kW。</p></div>
+  <div><span class="k hand">保护响应</span><h3>还能继续调度吗？</h3><p>一旦触发消防二级告警，EMS 立即闭锁普通调度，按已确认的保护流程处理。即使人工请求很小，普通功率指令也不能下发。</p></div>
  </div>
- <p style="margin-top:18px">工控机里的策略引擎每次都做同一件事：先收集“想要多少”，再看所有红线围出的“最多能给多少”，最后取能满足所有红线的那个数。这一步方案里叫“仲裁”，红线围出的范围叫“可行区间”。拖一拖下面的滑块试试。</p>
+ <p style="margin-top:18px"><b>人工请求可以替换自动目标。</b>授权人员请求放 <span data-v="req">60</span> kW，仍然最多放 <span data-v="dbms">30</span> kW。把请求调到 15 kW，结果就是 15 kW。授权到期后，EMS 根据最新数据重新计算自动目标。</p>
+ <p>先点“BMS 喊停”，再勾选消防告警。前者把允许放电的上限降到零，后者直接拦截普通调度。这个判断过程叫作“仲裁”。</p>
  <div class="arb">
   <div>
    <div class="presets"><button class="btn" type="button" data-p="0">傍晚算例</button><button class="btn" type="button" data-p="1">用电变少</button><button class="btn" type="button" data-p="2">BMS 喊停</button><button class="btn" type="button" data-p="3">电量见底</button></div>
    <label for="aReq"><span>想放多少（规则或值班员）<output id="oReq"></output></span><input type="range" id="aReq" min="0" max="125" step="1"></label>
    <label for="aSite"><span>红线①　站点允许：不倒送电<output id="oSite"></output></span><input type="range" id="aSite" min="0" max="125" step="1"></label>
    <label for="aBms"><span>红线②　BMS 允许<output id="oBms"></output></span><input type="range" id="aBms" min="0" max="125" step="1"></label>
-   <label class="check" for="aRes"><input type="checkbox" id="aRes">红线④　电量已到备电预留（要留着停电时用）</label>
    <p style="font-size:14px;color:var(--muted)">红线③ PCS 最大 <span data-v="pcsKw">125</span> kW 固定不变。</p>
+   <label class="check" for="aRes"><input type="checkbox" id="aRes">红线④　电量已到备电预留（要留着停电时用）</label>
+   <label class="check" for="aFire"><input type="checkbox" id="aFire">保护响应　触发消防二级告警</label>
   </div>
   <div>
-   <div class="result" id="aOut"></div>
+   <div class="result" id="aOut" role="status"></div>
    <p class="why" id="aWhy"></p>
    <div class="bars" id="aBars"></div>
   </div>
  </div>
- <h3 style="margin-top:28px">三道防线，从下往上</h3>
+ <p style="margin-top:18px"><a href="../ems-demo/index.html#strategy">打开平台 Demo，试算同一组数据 →</a> 在站点 01 点击“试算手动放电”，再点“模拟下发目标”，对比试算结果和 PCS 回读。Demo 每次打开都从初始场景开始。</p>
+ <h3 style="margin-top:28px">从调度目标到设备保护</h3>
  <div class="defense">
   <div><b>设备自身保护</b><span>PCS、BMS、柜内急停和消防回路自己会动作，不依赖 EMS。这是最后一道，也是最硬的一道。</span></div>
   <div><b>硬约束（红线）</b><span>EMS 每次决定前都检查，任何目标都必须落在红线以内。</span></div>
@@ -463,13 +467,13 @@ svg text{paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
  <div class="quiz" id="quizList"></div>
 </div></section>
 
-<footer class="band"><div class="wrap">本页数字是技术方案 V1.14 里的演算示例和演示数据，不是现场整定值；阈值、裕度、时段和通讯参数都以站点签认为准。记录和报文是示意格式：字段名取自方案原文，正式字段与类型在开发阶段由 schemas/ 冻结（方案第 11 章）。寄存器地址、比例和数据类型摘自厂家手册 [15]–[18]，上线前按现场固件和抓包核验。对应章节：第 5 章设备数据模型，第 6 章策略引擎与策略模型，第 7 章功率算法，第 8 章执行与故障，第 10.1–10.2 节发布、回执与追溯。</footer>
+<footer class="band"><div class="wrap">本页数字是技术方案 V1.21 里的演算示例和演示数据，不是现场整定值；阈值、裕度、时段和通讯参数都以站点签认为准。记录和报文是示意格式：字段名取自方案原文，正式字段与类型在开发阶段由 schemas/ 冻结（方案第 11 章）。寄存器地址、比例和数据类型摘自厂家手册 [15]–[18]，上线前按现场固件和抓包核验。对应章节：第 5 章设备数据模型，第 6 章策略引擎与策略模型，第 7 章功率算法，第 8 章执行与故障，第 10.1–10.2 节发布、回执与追溯。</footer>
 
 <script>
 {
 /* ===== D：本页所有数字的唯一来源 =====
    文字、图、仲裁器、报文、参数字典和自测都从这里算出来，改一个数只改这里。
-   客户原话是引文，保持原样，不跟着 D 变。数值是技术方案 V1.14 的演算示例，不是现场整定值。 */
+   客户原话是引文，保持原样，不跟着 D 变。数值是技术方案 V1.21 的演算示例，不是现场整定值。 */
 const D={
  day:'2026-12-02',
  site:{id:'HN-01',name:'河南站点 01',edge:'EMS-HN-001',pcs:'PCS-001',pcsKw:125,kwh:261,pvKwp:200,battV:832},
@@ -556,6 +560,7 @@ const gloss=[
  ['instance','策略实例','把一种通用算法（比如“负荷跟随放电”）配上具体数字、绑定到某个站的某台设备，就是一条实例。'],
  ['goal','策略目标','规则提出的“我想充或放多少”。它只是建议，必须落在红线以内。'],
  ['limit','硬约束（红线）','任何目标都不能越过的边界：不倒送电、不用电网充电、BMS 许可、PCS 上限、SOC 上下限、备电预留。'],
+ ['protection','保护响应','发生指定事件时优先执行的动作。例如消防告警触发普通调度闭锁。'],
  ['override','人工覆盖','值班员临时给的目标，替代规则建议，有有效期，到期交还；仍然受红线管。'],
  ['range','可行区间','所有红线一起围出的“最多能充多少、最多能放多少”。最终目标就是把想要的数压进这个区间。'],
  ['engine','策略引擎','工控机里做决定的那段程序。每一轮读快照和生效版本，让每条实例给出目标或红线，再仲裁出最终目标。它只算不动手，写设备交给命令执行模块。'],
@@ -982,6 +987,13 @@ const presets=[[E.req,E.dsite,E.dbms,false],[E.req,12,E.dbms,false],[E.req,E.dsi
 function arb(){
  const req=+A('aReq').value,s=+A('aSite').value,b=+A('aBms').value,res=A('aRes').checked;
  A('oReq').textContent=req+' kW';A('oSite').textContent=s+' kW';A('oBms').textContent=b+' kW';
+ A('aOut').classList.toggle('locked',A('aFire').checked);
+ if(A('aFire').checked){
+  A('aOut').textContent='已闭锁';
+  A('aWhy').textContent='消防二级告警生效。普通功率指令不下发，保护动作单独处理。';
+  A('aBars').textContent='取消勾选可返回正常算例。现场复归须按站点流程核验。';
+  return;
+ }
  const lims=[['站点允许',s],['BMS 允许',b],['PCS 最大',S.pcsKw],['备电预留',res?0:null]].filter(x=>x[1]!==null);
  const cap=Math.min(...lims.map(x=>x[1])),fin=Math.min(req,cap),bind=req<=cap?null:lims.find(x=>x[1]===cap)[0];
  A('aOut').innerHTML=fin+'<small> kW</small>';
@@ -989,8 +1001,8 @@ function arb(){
  const row=(n,v,cls)=>`<div class="bar ${cls}"><span>${n}</span><i><b style="width:${v/S.pcsKw*100}%"></b></i><em>${v} kW</em></div>`;
  A('aBars').innerHTML=row('想放多少',req,'req')+lims.map(([n,v])=>row(n,v,n===bind?'bind':'')).join('')+row('最终放电',fin,'fin');
 }
-['aReq','aSite','aBms','aRes'].forEach(id=>A(id).addEventListener('input',arb));
-document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.p];A('aReq').value=p[0];A('aSite').value=p[1];A('aBms').value=p[2];A('aRes').checked=p[3];arb()}));
+['aReq','aSite','aBms','aRes','aFire'].forEach(id=>A(id).addEventListener('input',arb));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.p];A('aReq').value=p[0];A('aSite').value=p[1];A('aBms').value=p[2];A('aRes').checked=p[3];A('aFire').checked=false;arb()}));
 A('aReq').value=presets[0][0];A('aSite').value=presets[0][1];A('aBms').value=presets[0][2];arb();
 
 /* ---------- strategy engine ---------- */
@@ -1045,7 +1057,7 @@ function engRound(s,man){
  if(man)rows.push([{id:'人工覆盖',type:'值班员'},'hand','覆盖',`${sg(REQ)} kW，有效 15 分钟`,'替换自动目标；红线、数据质量和权限检查照样要过',false]);
  const auto=cands.sort((a,b)=>b.pri-a.pri)[0],pick=man?{p:REQ,src:'人工覆盖'}:auto?{p:auto.p,src:auto.id}:null;
  const swap=man&&auto?`人工覆盖替换了 ${auto.id} 的 ${sg(auto.p)} kW。`:'';
- if(s.fire)return {rows,pick,fin:0,stop:'闭锁',why:`保护事件闭锁：目标归零${man?'，人工覆盖也不执行':''}。故障清除后按复归规则核验，才回到待机。`};
+ if(s.fire)return {rows,pick,fin:null,stop:'闭锁',why:`保护事件闭锁，普通指令不下发，保护流程单独执行${man?'，人工覆盖也不执行':''}。故障清除后按复归规则核验，才回到待机。`};
  if(s.stale)return {rows,pick,fin:null,stop:'已拦截',why:`依赖电表的目标都停用${man?'，人工覆盖也过不了质量检查':''}；按站点签认的降级动作运行，读数恢复并稳定后再继续。`};
  const lo=-Math.min(csite,cb,S.pcsKw,full?0:Infinity),hi=Math.min(dsite,db,S.pcsKw,resv?0:Infinity);
  if(!pick)return {rows,pick,lo,hi,fin:0,why:'没有实例提目标，储能待命。红线照样每轮在算，随时准备着。'};
