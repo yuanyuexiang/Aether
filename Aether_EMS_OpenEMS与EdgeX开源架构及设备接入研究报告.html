@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aether EMS · OpenEMS 与 EdgeX 开源架构及设备接入研究报告</title>
+<style>
+:root{--ink:#122e3d;--p:#294554;--sub:#516a79;--teal:#006d61;--soft:#ebf6f2;--blue:#225987;--line:#d9e3e6;--ochre:#99541b;--navy:#102e40;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;scroll-padding-top:82px}
+*{box-sizing:border-box}body{margin:0;color:var(--p);background:#edf2f3;font:16px/1.78 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}a{color:var(--teal);text-underline-offset:4px}a:hover{color:#1764a0}button,input{font:inherit;accent-color:var(--teal)}button,.download{border:1px solid #c2d4d8;background:#fff;border-radius:7px;color:var(--ink);padding:6px 14px;font-weight:550;cursor:pointer;font-size:14px;text-decoration:none}button:hover,.download:hover{border-color:var(--teal);color:var(--teal)}:focus-visible{outline:3px solid #da9e42;outline-offset:3px}
+header{position:sticky;top:0;z-index:4;background:var(--navy);color:white}header>div,.wrap{max-width:1330px;margin:auto;display:flex;align-items:center;padding:0 32px;gap:23px}header>div{height:64px}header b{font:700 20px var(--mono);letter-spacing:1px;display:flex;gap:11px;align-items:center}header span{font-size:14px;color:#c9dce4;border-left:1px solid #496675;padding-left:21px;letter-spacing:1px}header button{margin-left:auto;background:transparent;color:white;border-color:#537381}header button:hover{color:#82edce;border-color:#82edce}#progress{position:absolute;height:3px;bottom:0;left:0;background:#49dabb}
+.wrap{align-items:start;gap:34px;margin:24px auto 0}aside{position:sticky;top:91px;width:212px;max-height:calc(100vh - 99px);overflow:auto;flex-shrink:0;padding-bottom:20px}aside h3{font-size:12px;letter-spacing:2px;color:var(--sub);margin:10px 10px 17px}nav a{display:flex;align-items:center;gap:12px;font-size:15px;color:#385564;text-decoration:none;padding:10px 12px;border-radius:7px;margin:3px 0}nav a span{font:12px var(--mono);color:#627c8a}nav a[aria-current]{background:#d4e9e4;color:#035f53;font-weight:650}nav a[aria-current] span{color:var(--teal)}aside p{border-top:1px solid #cddadf;padding:18px 10px;font-size:13px;color:var(--sub);line-height:1.9;margin-top:24px}
+main{min-width:0;flex:1}section{padding:40px clamp(28px,4vw,60px) 44px;background:white;border:1px solid var(--line);border-radius:13px;margin-bottom:20px;box-shadow:0 3px 7px #13384b03}p{margin:10px 0}strong,b,h1,h2,h3,h4{color:var(--ink)}header b{color:white}h1{font-size:clamp(28px,3vw,43px);line-height:1.27;letter-spacing:-1px;margin:14px 0 16px}h1 span{display:block;font-size:.69em;font-weight:600;letter-spacing:0;margin-top:8px;color:var(--teal)}h2{font-size:clamp(24px,2.25vw,32px);line-height:1.43;letter-spacing:-.4px;margin:8px 0 15px}h3{font-size:19px;line-height:1.5;margin:27px 0 9px}h4{margin:7px 0;font-size:17px}.k{font:600 12px/1.6 var(--mono);color:var(--teal);letter-spacing:1.4px;display:flex;gap:14px;align-items:center}.k:after{content:"";flex:1;height:1px;background:var(--line)}.k small{font:500 13px system-ui;letter-spacing:.2px;color:var(--sub);order:2}.lead{font-size:18px;line-height:1.75;color:#294756;max-width:48em}.minor,figcaption,small,.source{font-size:13.5px;color:var(--sub);line-height:1.72}.source{border-top:1px solid var(--line);padding-top:14px;margin:25px 0 0}.ref{font-size:.91em;white-space:normal;text-decoration-color:#9dc2ba}.ref:after{content:"↗";font:12px system-ui;margin-left:2px}code{font: .9em/1.55 var(--mono);color:#245770}pre{margin:9px 0;font:12.5px/1.65 var(--mono);background:#102e40;color:#e4f3f5;padding:16px;border-radius:6px;overflow:auto}
+figure{margin:20px 0}figcaption{margin-top:9px}.diagram{overflow-x:auto;border-radius:10px;background:#102e40;color:#f0f8fa}.diagram svg{display:block;width:100%;min-width:660px}svg text{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.65;text-align:left}th,td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#eaf0f3;font-weight:600;color:#2d4959}td:first-child{font-weight:630;color:var(--ink);width:21%}td b{color:var(--teal)}tr:last-child td{border-bottom:0}.tbl{border:1px solid var(--line);border-radius:9px;overflow:auto;margin:14px 0}.tbl table{min-width:625px}.hint{background:var(--soft);padding:16px 21px;border-left:3px solid var(--teal);border-radius:0 7px 7px 0;margin:18px 0 0}.hint b{color:var(--teal)}.warn{background:#fcf5ec;border-color:#b37739}.warn b{color:var(--ochre)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}.pair>div{border-top:2px solid var(--teal);padding:9px 0 0}.pair>div+div{border-color:#467ea1}.pair p{margin:6px 0;font-size:15px}.steps{display:flex;align-items:stretch;margin:21px 0 16px;gap:20px}.steps>div{position:relative;flex:1;padding:13px 8px;border-radius:6px;text-align:center;background:#e9f0f6;font-weight:650;color:#21557b;line-height:1.6}.steps>div:nth-child(even){background:var(--soft);color:#08665c}.steps>div+div:before{content:'→';position:absolute;top:calc(50% - 12px);left:-18px;color:#688894}.steps small{font-size:12px;display:block;font-weight:450}
+.lab{border-radius:10px;border:1px solid #c5d6db;margin:18px 0;overflow:hidden}.presets{background:#f2f6f7;padding:14px;display:flex;gap:7px;flex-wrap:wrap}.presets button{font-size:13.5px;padding:6px 12px}.presets button[aria-pressed=true],.download{background:#076f63;color:white;border-color:#076f63}.download:hover{background:#105b52;color:#fff}.controls{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;padding:22px}.controls label{display:block;font-size:14px;font-weight:600}.controls output{float:right;font:600 15px var(--mono);color:var(--teal)}input[type=range]{width:100%;margin:10px 0 17px}.result{display:flex;gap:5px;flex-direction:column;background:#f2f6fa;border-radius:7px;padding:14px 20px}.result strong{color:var(--teal);font-size:30px;line-height:1.35}.result.stop strong{color:#a94525}.bar{display:grid;align-items:center;grid-template-columns:70px 1fr 60px;gap:9px;font-size:13px}.bar span{height:7px;border-radius:4px;background:#dbe6ed;overflow:hidden}.bar i{height:100%;display:block;background:#437ca6;border-radius:4px}.bar:last-child i{background:#008271}.bar b{text-align:right;font:600 12px var(--mono)}#why{background:#eaf6f2;font-size:14px;padding:14px 22px;margin:0}.line{font-size:14px;line-height:1.7;list-style:none;padding:0;margin:13px 0}.line li{padding:11px 0;display:grid;grid-template-columns:36px 1fr;gap:10px;border-top:1px solid var(--line)}.line i{font:600 13px var(--mono);color:var(--teal);margin-top:5px}.line b{margin-right:8px}summary{cursor:pointer;font-weight:600;color:#176c64}details{margin-top:16px}footer{text-align:center;font-size:13px;color:var(--sub);padding-bottom:22px}.print{display:none}
+@media(max-width:1050px){.wrap{display:block;margin-top:10px;padding:0 16px}aside{position:static;width:auto;max-height:none;padding:0 0 8px}aside h3,aside p{display:none}nav{display:flex;overflow:auto;gap:5px}nav a{white-space:nowrap;font-size:14px}header>div{padding:0 18px}section{padding:30px}}
+@media(max-width:700px){header>div{height:56px}header span{display:none}header b{font-size:17px}.wrap{padding:0 9px}section{padding:24px 17px;border-radius:9px;margin-bottom:12px}body{font-size:15px}h1{letter-spacing:0}h1 span{font-size:20px}.lead{font-size:16px}.k{font-size:11px;letter-spacing:.8px}.k small{font-size:11px}.controls,.pair{grid-template-columns:1fr;gap:12px}.controls{padding:16px}.steps{display:grid;grid-template-columns:1fr;gap:17px}.steps>div{padding:7px}.steps>div+div:before{content:'↓';top:-21px;left:49%}.steps small{display:inline;margin-left:9px}th,td{font-size:14px;padding:9px 10px}.tbl:has(table:not(.small)){border-right:2px solid #73a9a7}.result{padding:12px}.diagram svg{min-width:695px}.tbl table.small{min-width:0}.hint{padding:12px 14px}.narrow{display:block!important}}
+.narrow{display:none}
+@page{size:A4;margin:14mm 14mm 15mm;@bottom-left{content:"AETHER   /   EMS     ·     架构研究     /     2026.12";font-size:8pt;color:#587483}@bottom-right{content:counter(page);font-size:9pt;color:#486575}}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{font-size:10pt;line-height:1.58;background:white}header,aside,footer,details,.noPrint,.narrow{display:none!important}.print{display:block}.wrap,main,section{display:block;margin:0;padding:0;max-width:none;box-shadow:none;border:0}section+section{break-before:page}h1{font-size:25pt}h2{font-size:18pt;margin:7px 0}h3{font-size:12pt;margin:14px 0 6px}h4{font-size:11pt}.lead{font-size:11pt}figure,.tbl,.steps,.pair,.hint,.lab{margin:10px 0}table,.line,.pair p,#why{font-size:9.4pt}.tbl,.diagram{overflow:visible}th,td{padding:6px 9px}.line li{padding:7px 0}.source,small,figcaption,.minor{font-size:8.7pt}.source{margin:12px 0;padding-top:8px}figure,tr,.hint,.lab{break-inside:avoid}.diagram svg{min-width:0}.ref:after{display:none}.ref{text-decoration:none}.lab .presets,.lab input{display:none}.controls{padding:10px;gap:16px}.controls label{margin:9px 0}.result strong{font-size:20px}pre{white-space:pre-wrap}.hint{padding:10px 13px}p{margin:6px 0}}
+#progress{padding:0;max-width:none;margin:0}.timing{padding:14px 17px;border-radius:9px;background:#f3f7f9}.timing>div{display:grid;align-items:center;grid-template-columns:82px minmax(0,1fr) 56px;gap:10px;font-size:14px;line-height:2}.timing i{display:block;height:9px;background:#08796b;border-radius:0 4px 4px 0}.timing b{text-align:right;font:600 13px var(--mono)}.download{display:inline-block}#evidence td:last-child{overflow-wrap:anywhere}.controls>div{min-width:0}@media print{.timing{padding:8px 12px}.timing>div{font-size:9pt;line-height:1.7}.timing b{font-size:9pt}.ref{font-size:inherit}.tbl table{min-width:0}section{border-radius:0}}@media(max-width:700px){.timing{padding:10px}.timing>div{gap:6px;grid-template-columns:72px 1fr 54px}.result .bar{gap:6px;grid-template-columns:58px 1fr 52px}}
+</style></head>
+<body>
+<header><div><b><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 26 15 4h3l11 22h-6L16.5 13 9 26H3Z" fill="#68dbbe"/><path d="M12 26l4.5-8 4 8Z" fill="#fff"/></svg>AETHER</b><span>EMS 工程研究　/　开源选型</span><button onclick="window.print()">打印 / 存为 PDF</button></div><div id="progress"></div></header>
+<div class="wrap"><aside><h3>报告目录　/　CONTENTS</h3><nav aria-label="章节"><a href="#verdict"><span>01</span>选型结论</a><a href="#cycle"><span>02</span>OpenEMS 调度源码</a><a href="#lab"><span>03</span>功率仲裁试算</a><a href="#edgex"><span>04</span>EdgeX 设备接入</a><a href="#models"><span>05</span>鸿博协议核对</a><a href="#experiment"><span>06</span>只读通信实验</a><a href="#choice"><span>07</span>选型与工作量</a><a href="#pilot"><span>08</span>样机验证与验收</a><a href="#evidence"><span>09</span>资料索引与边界</a></nav><p>技术研究稿　V1.0<br>2026 年 12 月 19 日<br>基线　客户方案 V1.21<br>对象　江苏鸿博储能项目</p></aside><main>
+<section id="verdict" data-name="选型结论">
+<div class="k">01　/　TECHNICAL STUDY <small>2026.12.19　·　V1.0</small></div>
+<h1>储能 EMS 的开源选型<span>OpenEMS 与 EdgeX Foundry 深度研究</span></h1>
+<p class="lead">建议鸿博首期保留 Go 边缘程序。用成熟通信库读设备，借鉴 EdgeX 的设备模板和 OpenEMS 的调度周期，由 Aether 统一决定这一刻能充放多少电，并核对设备是否执行。</p>
+<figure><div class="diagram" tabindex="0" aria-label="拟议架构，可横向滚动">
+<svg viewBox="0 0 870 310" role="img" aria-labelledby="archTitle archDesc"><title id="archTitle">Aether 现场控制与远程平台边界</title><desc id="archDesc">现场电表和电池、变流器数据经过驱动和模板生成快照，再经策略仲裁、写前复核和设备反馈完成闭环。平台通过独立链路管理配置与遥测。</desc>
+<defs><pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#537687" opacity=".42"/></pattern><marker id="arr" viewBox="0 0 9 8" markerWidth="7" markerHeight="7" refX="8" refY="4" orient="auto-start-reverse"><path fill="#76daba" d="M0 0 9 4 0 8Z"/></marker></defs>
+<rect width="870" height="310" fill="url(#grid)"/>
+<g font-size="14" fill="#c7dae5"><text x="30" y="34">现场　/　飞凌 FCU2601</text><text x="842" text-anchor="end" y="34" fill="#85dfc2">本地控制路径</text></g>
+<g stroke="#76daba" fill="none" stroke-width="1.8" marker-end="url(#arr)"><path d="M163 95H199"/><path d="M345 95H381"/><path d="M508 95H544"/><path d="M682 95H715"/><path d="M778 134V169H100V136"/><path d="M184 244H309" marker-start="url(#arr)"/><path d="M486 244H666" marker-start="url(#arr)"/></g>
+<g stroke="#52778b" fill="#1d4155"><rect x="30" y="56" width="133" height="78" rx="8"/><rect x="201" y="56" width="144" height="78" rx="8"/><rect x="383" y="56" width="125" height="78" rx="8"/><rect x="546" y="56" width="136" height="78" rx="8" fill="#115748" stroke="#6ad7b5"/><rect x="717" y="56" width="123" height="78" rx="8"/><rect x="30" y="216" width="154" height="56" rx="8"/><rect x="312" y="216" width="174" height="56" rx="8"/><rect x="668" y="216" width="172" height="56" rx="8"/></g>
+<g text-anchor="middle" font-size="16" font-weight="600" fill="white"><text x="97" y="88">现场设备</text><text x="273" y="88">驱动与点表</text><text x="445" y="88">站点快照</text><text x="614" y="88">策略与约束</text><text x="778" y="88">写前复核</text><text x="107" y="250">现场运维端*</text><text x="399" y="250">EMS 本地服务</text><text x="754" y="250">远程集中平台</text></g>
+<g font-size="13" text-anchor="middle" fill="#c8dfe9"><text x="97" y="114">表计 / BMS / PCS</text><text x="273" y="114">借鉴 EdgeX</text><text x="445" y="114">时间与质量</text><text x="614" y="114">借鉴 OpenEMS</text><text x="778" y="114">执行与回读</text><text x="441" y="161" fill="#93e9cf">仅向签认设备下发获准目标，再采集实测值</text><text x="247" y="235">局域网</text><text x="575" y="235">4G · MQTT / TLS</text><text x="575" y="264">遥测、配置与回执</text></g><path d="M30 193H840" stroke="#5c8093" stroke-dasharray="4,6"/></svg>
+</div><figcaption>图 1　首期建议架构。上方为本地控制，下方为同一台 EMS 的对外接口。外网中断时沿用本地生效配置。* 现场运维 APP 的交付范围待双方确认。</figcaption></figure>
+<h3>为什么建议保留自己的控制程序？</h3>
+<p>客户原始场景是两个站点，每站有 200 kWp 光伏和一台 125 kW / 261 kWh 储能柜。首要要求是只用光伏余电充电、储能放电不向电网倒送。谁来读取电表、谁能改变目标、数据过期时怎么办，都必须能在现场逐项验证。</p>
+<div class="pair"><div><h4>值得现在投入</h4><p>把设备差异放在模板和适配器中。采集、策略、命令执行分别测试，让同一套控制逻辑能换电表、换柜型、换站点。</p></div><div><h4>暂缓整套框架部署</h4><p>两站首期还要验证实机、处理控制冲突、集成平台权限。完整框架会增加服务部署和版本维护，当前没有证据表明能抵消这些工作。</p></div></div>
+<div class="hint"><b>研究范围</b>　核读两个项目的版本源码，核对四类现场资料，并实际运行两套 Go 库的只读模拟测试。尚未部署完整框架或连接 FCU2601、真机和现场电网。文中数值用于验证思路，不作为现场定值。</div>
+<p class="minor narrow">图表可左右滑动。报告正文和试算支持离线阅读。</p>
+<p class="source">项目依据　《运行策略及保护策略.doc》并网运行策略及末尾补充、客户版技术方案 V1.21 第 1、4、7、10 节。外部依据　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/releases/tag/2026.12.0">OpenEMS 2026.12.0</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://www.edgexfoundry.org/software/releases/">EdgeX 4.0 LTS 及 4.0.2</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://www.forlinx.com/product/172.html">飞凌 FCU2601</a></p>
+</section>
+<section id="cycle" data-name="OpenEMS 调度源码">
+<div class="k">02　/　OPENEMS EDGE <small>2026.12.0 · 126d9db</small></div>
+<h2>多条策略怎样共用同一份数据？</h2>
+<p class="lead">OpenEMS 的关键设计是把一次控制分成输入、计算、输出三个阶段。读设备的速度可以不同，参加同一轮计算的策略必须看到同一组值。</p>
+<div class="steps"><div>切换数据<small>Channel</small></div><div>汇总全站<small>Sum</small></div><div>调度控制器<small>Scheduler</small></div><div>求可行功率<small>Ess.Power</small></div><div>执行输出<small>Write</small></div></div>
+<h3>顺着代码看一轮调度</h3>
+<ol class="line">
+<li><i>01</i><div><b>切换快照。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.core/src/io/openems/edge/core/cycle/CycleWorker.java#L49-L109">CycleWorker</a> 先让普通组件切换本轮通道值，再更新总计组件，随后运行控制器，最后发出写入前、执行写入、写入后事件。冻结的是本轮读到的值，电表与 PCS 的采样时间仍可能错开，Aether 还要核对时间差。</div></li>
+<li><i>02</i><div><b>决定谁先算。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.core/src/io/openems/edge/core/cycle/CycleWorker.java#L158-L200">控制器执行循环</a> 跳过禁用项。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.scheduler.allalphabetically/src/io/openems/edge/scheduler/allalphabetically/SchedulerAllAlphabeticallyImpl.java#L58-L77">按名称排序的调度器</a> 是一种实现。鸿博应使用明确的业务优先级。在相同优先级、相反方向时要求先消除配置冲突。硬约束始终参与，不能靠改名字改变顺序。</div></li>
+<li><i>03</i><div><b>计算候选值。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.controller.ess.balancing/src/io/openems/edge/controller/ess/balancing/ControllerEssBalancingImpl.java#L89-L129">自用平衡控制器</a> 把并网点有功和储能实际有功相加，再减去希望保留的电网进口量。它把计算结果交给带滤波的设定接口。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.controller.ess.balancing/test/io/openems/edge/controller/ess/balancing/BalancingImplTest.java#L28-L54">原项目测试</a> 中，同样的 20 kW 输入在特定模拟参数下前两轮输出 6 和 12 kW，说明原始计算值和连续周期输出要分开验。</div></li>
+<li><i>04</i><div><b>写前汇总约束。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/EssPowerImpl.java#L131-L159">EssPowerImpl</a> 按配置选处理器。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/v1/PowerDistributionHandlerV1.java#L63-L75">V1</a> 在写前调用求解器，<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/v2/PowerDistributionHandlerV2.java#L53-L89">BALANCE 对应的 V2</a> 在新快照后重建分配对象，仅接受简单约束。两条实现路径不能混为一谈。单柜首期用双向上下限即可，未来多机分配再评估联合求解。</div></li>
+<li><i>05</i><div><b>安排总线读写。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.bridge.modbus/src/io/openems/edge/bridge/modbus/api/worker/ModbusWorker.java#L25-L32">ModbusWorker</a> 尽量让写任务紧随输出事件，让读数尽量靠近下一轮快照。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.bridge.modbus/src/io/openems/edge/bridge/modbus/api/worker/ModbusWorker.java#L77-L114">通信异常</a> 会标记异常组件并使对应元素失效。Aether 应给关键数据单独的过期判据，避免把上次成功读数当成当前许可。</div></li>
+</ol>
+<h3>两处不宜照搬的行为</h3>
+<div class="pair"><div><h4>低电量时的强制补电</h4><p><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.controller.ess.limittotaldischarge/src/io/openems/edge/controller/ess/limittotaldischarge/ControllerEssLimitTotalDischargeImpl.java#L114-L199">最低 SOC 控制器</a> 包含正常、禁止继续放电和强制充电状态。鸿博要求禁止市电充电。可以参考状态切换与回差，不能直接启用强制充电。维护补电须另行签认。</p></div><div><h4>求解失败时的零功率方案</h4><p><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/v1/Solver.java#L205-L237">V1 求解器</a> 在未求得解等分支应用零值方案。鸿博要区分“允许值为零”“普通调度闭锁”“设备失联导致结果未知”，分别记录原因与反馈。</p></div></div>
+<div class="hint"><b>映射到 Go 代码</b>　算法注册表按类型查找函数。站点实例绑定参数、设备和版本。每轮传入同一份快照，各函数只返回候选目标、允许区间或保护事件。最后由一个执行器复核并写入，算法本身不持有设备连接。</div>
+<p class="source">以上是所选版本的静态代码追踪，未运行 Java 控制器或其单元测试。源码链接可直接跳到对应行。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://openems.github.io/openems.io/openems/latest/edge/architecture.html">架构及约束示例</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/EssPowerImpl.java#L191-L201">写前事件分派</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/v1/Solver.java#L126-L155">V1 求解入口</a></p>
+</section>
+<section id="lab" data-name="功率仲裁试算">
+<div class="k">03　/　DECISION LAB <small>可交互 · 单柜并网算例</small></div>
+<h2>为什么请求 60 kW，最终只有 30 kW？</h2>
+<p>电表显示从电网买入 12 kW，此时储能柜已经在放电 36 kW。若移除储能对负荷的贡献，站点实际缺口是 48 kW。预留 4 kW 的进口裕度后，本站最多可放 44 kW。电池只允许 30 kW，所以本轮目标是 30 kW。</p>
+<div class="lab">
+<div class="presets noPrint" id="presets" role="group" aria-label="切换试算场景"><button data-case="0" aria-pressed="true">负荷放电</button><button data-case="1">光伏充电</button><button data-case="2">电池禁放</button><button data-case="3">电表过期</button><button data-case="4">消防闭锁</button><button data-case="5">外网中断</button></div>
+<div class="controls">
+<div><label for="req"><span id="rqname">人工请求</span><output id="rq" for="req">60 kW</output></label><input id="req" type="range" min="0" max="125" value="60">
+<label for="bat">电池功率许可<output id="bt" for="bat">30 kW</output></label><input type="range" min="0" max="125" value="30" id="bat">
+<div id="condition" class="minor">并网点 +12 kW，储能 +36 kW。进口裕度 4 kW。</div></div>
+<div class="result" id="result" role="status"><span class="minor" id="tag">本轮普通调度目标</span><strong id="out">放电 30 kW</strong><div id="bars"></div><div id="note" class="minor"></div></div></div>
+<p id="why">站点允许 44 kW，电池允许 30 kW，选择较小的许可值。</p></div>
+<p class="minor">正号表示电网进口或储能放电，负号表示电网出口或储能充电。图中横条比较绝对值，满刻度 125 kW。默认 PCS 可用 125 kW，SOC 未降额，快照有效，授权和准入条件已满足。场景会重置滑块，外网中断场景的滑块只表示本地自动算例。</p>
+<h3>规则与例外</h3>
+<p>用 <code>N = 并网点有功 + 储能实测有功</code> 还原净负荷。放电上限为 <code>max(0, N − 进口裕度)</code>，充电上限为 <code>max(0, −N − 余电裕度)</code>。取请求量与同方向各项许可的最小值。前提是表位覆盖储能、负荷及光伏，且余电来源已确认。</p>
+<div class="tbl"><table><thead><tr><th>场景</th><th>默认输入</th><th>应当看到的区别</th></tr></thead><tbody>
+<tr><td>放电 / 充电</td><td>请求 60，本站可放 44 或可充 47 kW</td><td>放电限至 +30 kW，充电限至 −40 kW。减小请求至 15 kW 后按请求计算。</td></tr>
+<tr><td>禁放 / 数据过期</td><td>有效许可为零，或电表数据失效</td><td>前者有明确的零放电上限。后者无法证明边界，拦截依赖该表的普通目标。</td></tr>
+<tr><td>保护 / 断外网</td><td>消防二级告警，或仅 4G 中断</td><td>保护事件闭锁普通调度。仅断外网时，现场有效策略继续工作，平台暂停远控。</td></tr>
+</tbody></table></div>
+<p class="source">依据客户版 V1.21 第 6.2、7、8 节和 <a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.controller.ess.balancing/src/io/openems/edge/controller/ess/balancing/ControllerEssBalancingImpl.java#L119-L129">OpenEMS 平衡算法</a>。本页假定已满足充放电启动条件，按鸿博约束独立编写，演示候选值与功率边界，未模拟动态滤波、通信、设备响应及实际保护动作。客户原文示例混用 40 kV 和 40 kVA，不能直接作为 40 kW 启动阈值。</p>
+</section>
+<section id="edgex" data-name="EdgeX 设备接入">
+<div class="k">04　/　EDGEX FOUNDRY <small>Device SDK · Modbus v4.0.2</small></div>
+<h2>换厂商时，哪些工作能留在配置里？</h2>
+<p class="lead">EdgeX 把设备型号能做什么、这台实物连接在哪里、怎样读写协议分开。对鸿博最有用的是这三层分工，以及能重复验证的设备模板。</p>
+<div class="tbl"><table><thead><tr><th>EdgeX 对象</th><th>解决的问题</th><th>Aether 需要补充的信息</th></tr></thead><tbody>
+<tr><td>Device Profile<br>设备模板</td><td>描述一类设备的资源、命令、读写属性和转换规则。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/device/details/DeviceProfiles/">模板定义</a></td><td>厂商、型号、适用固件、模板版本、签认人，以及对应设备手册的具体页码。</td></tr>
+<tr><td>Device Resource<br>单个测点</td><td>把寄存器表、起始地址、类型等协议属性映射成业务值。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/device/services/device-modbus/GettingStarted/">Modbus 配置</a></td><td>业务单位、符号、字序、原始字、质量与最大允许数据年龄。跨点计算写明依赖关系。</td></tr>
+<tr><td>Device / Protocols<br>现场设备</td><td>同一型号模板可供多台设备绑定不同网口、串口、从站号。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/device/services/device-modbus/ProtocolProperties/">连接参数</a></td><td>站点、柜号、表位、实际固件、接线、变比和主站归属。同型号电表也可能承担不同职责。</td></tr>
+<tr><td>Device Command<br>设备命令</td><td>将多项资源操作组织成一个接口，交给驱动读写。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-sdk-go/blob/v4.0.2/pkg/interfaces/protocoldriver.go#L24-L48">驱动接口</a></td><td>读写能力与控制授权分开。受控动作经统一执行器复核，再检查协议应答、设定值和实测值。</td></tr>
+</tbody></table></div>
+<h3>源码里影响现场表现的四个细节</h3>
+<ol class="line">
+<li><i>01</i><div><b>采集成功但数值不变，也可能没有上报。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-sdk-go/blob/v4.0.2/internal/autoevent/executor.go#L52-L84">AutoEvent 执行器</a> 开启 OnChange 后可以跳过相同读数。平台要分开保存最近采样成功时间与最近变化时间，否则恒定负荷会被误判失联，缓存旧值也可能被误判正常。</div></li>
+<li><i>02</i><div><b>同一路通信需要排队。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/internal/driver/driver.go#L71-L135">地址锁</a> 对 TCP 按 IP 和端口区分，对串行协议按地址区分。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/internal/driver/driver.go#L369-L427">分组合读</a> 在同批请求中按地址排序，仅将同表、同值类型且连续的区段合并。不能假设分开的自动采集任务会自动合批。关键表和慢设备应分开核算等待时间。</div></li>
+<li><i>03</i><div><b>能写不等于写法匹配。</b><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/internal/driver/modbusclient.go#L125-L143">保持寄存器写入</a> 根据长度选择单寄存器或多寄存器函数。若设备只接受多寄存器写法，即使只写一个值也要另行核验。上线前先验证只读，再按动作逐项授权。</div></li>
+<li><i>04</i><div><b>设备登记不代表接入成功。</b>所查版本 <a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/internal/driver/driver.go#L309-L332">AddDevice / UpdateDevice</a> 只记日志，Discover 标为未实现。平台必须把已登记、读数有效、允许参与控制分别显示，并保存验证证据。</div></li>
+</ol>
+<div class="hint"><b>边云分工</b>　EdgeX 支持导出失败后重试，官方说明不保证重试顺序。Aether 仍要用事件 ID 去重，区分平台发送的期望版本与 EMS 回报的生效版本。断网可以补传记录，禁止重放过期动作。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/application/sdk/details/StoreAndForward/">重试机制及限制</a></div>
+<h3>接入层应交给策略什么？</h3>
+<p>以防逆流表为例，驱动只解析报文，模板完成单位与方向换算。快照服务把值、采样时间、质量、表位和版本一起交给策略。更换厂家时，若新表在相同工况下输出的这些信息等价，原策略的回放结果就应保持一致。</p>
+<p class="source"><a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/about/">EdgeX 分层架构</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/core/command/GettingStarted/">通用命令通道</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/go.mod#L1-L12">Modbus 驱动依赖版本</a>。上述源码行为限定于所列版本。下文的 Aether 设计为研究建议。</p>
+</section>
+<section id="models" data-name="鸿博协议核对">
+<div class="k">05　/　DEVICE MAPPING <small>原始资料 · 业务模型 · 适配边界</small></div>
+<h2>一个“功率”字段，可能有三种含义</h2>
+<p>电表回答电网交换多少功率，变流器回答储能正在充放多少功率，电池管理系统回答还能允许多少电流。三者都要进入快照，但只有前两者可以直接用于还原净负荷。</p>
+<div class="steps"><div>型号模板<small>地址与换算</small></div><div>实物绑定<small>端口与从站</small></div><div>业务测点<small>位置与方向</small></div><div>运行快照<small>数值与质量</small></div></div>
+<div class="tbl"><table><thead><tr><th>设备与版本</th><th>从资料核实的差异</th><th>建议实现及验收证据</th></tr></thead><tbody>
+<tr><td>安科瑞 DTSD1352<br>V2.19</td><td>防逆流装置手册 §9.1 列出 03H、10H。总有功 <code>0x016A</code> 占 4 字节，有符号，需乘 PT、CT 和 0.001 得 kW。</td><td>同型号同固件可共用模板，防逆流表和计量表分别绑定。用已知进、出口工况核对方向、字序及倍率，防止把计量表误接入控制。</td></tr>
+<tr><td>恩玖 PCS<br>V1.9</td><td>§2 和 §3 列出 Modbus TCP、实测 <code>0x6039</code> 及设定 <code>0x500E</code>。旧地址 <code>0x0D57</code> 仍出现在兼容说明和 §4.2 示例。</td><td>按固件核准唯一写点。实测为有符号 16 位，原始值除以 10 得 kW，正放负充。分开存目标、设定回读和实际功率。</td></tr>
+<tr><td>行一 BMS<br>V2.0</td><td>§3、§4.1–4.2 说明三级架构可读 BAU 汇总，二级 BCU 按分簇 n=1 回复，不提供 BAU 汇总。汇总地址为十进制，0013 是放电电流许可，0017 是 SOC。</td><td>先确定拓扑。原始 300 对应 30 A，不能直接当 30 kW。无明确功率许可时，须核对同时有效的电压、换算与裕度规则。</td></tr>
+<tr><td>清辰绿能充电桩<br>V1.6 · 后续示例</td><td>§1.2、§5–8 描述与运营平台的 TCP 长连接、登录心跳和业务帧。仅知道使用 TCP，无法据此选用 Modbus TCP 驱动。</td><td>先确认运营平台是否提供授权接口。若需直接连接，另评估会话、帧解析、断线恢复与状态对账。资料未证明 EMS 有直控权限。</td></tr>
+</tbody></table></div>
+<h3>一个模板实例如何变成可追溯的测点</h3>
+<p>站点 01 的防逆流表绑定到 <code>pcc.activePower</code>。试算假设高字在前，读到 <code>0000 2EE0</code>，即 12000。若 PT、CT 均为 1，则为 +12 kW。现场变比、地址基准和方向须单独确认。保留这两个原始字、模板版本、采样时间、质量和表位，才能在换表后复盘当时的决策。</p>
+<div class="hint warn"><b>地址也要验证。</b>EdgeX 的 startingAddress 使用零基地址。不要对厂家表格统一减一。分别保留原文写法、进制和报文偏移，用样本核对。BAU 十进制 17 在本次测试报文中是十六进制 0x0011。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/device/services/device-modbus/GettingStarted/">地址基准示例</a></div>
+<h3>换一台同型号电表，怎样发现绑错了？</h3><p>让计量表与并网点表在回放中分别给出 +12 kW 和 −32 kW。只改变计量表，策略边界应保持不变。再交换设备绑定，系统应提示表位与签认清册不符。这比单纯核对两块表都在线更能发现接线或配置错误。</p>
+<p class="source">原始文件及页码见第 9 节。模拟器的地址与数据是成对构造的，不能用模拟通过证明实机映射正确。</p>
+</section>
+<section id="experiment" data-name="只读通信实验">
+<div class="k">06　/　LOCAL EXPERIMENT <small>Go 1.26.1 · macOS arm64</small></div>
+<h2>两套通信库都能读，差异要看异常路径</h2>
+<p class="lead">在本机 TCP 回环与虚拟串口上，两套库各完成 8 个 TCP 用例和 3 个 RTU 用例。22 个检查点均观察到预期结果。附加的 3 次超时实验表明，应用层取消时间不能直接当作总线释放时间。</p>
+<div class="tbl"><table><thead><tr><th>每套库的用例</th><th>测试输入</th><th>grid-x</th><th>simonvetter</th></tr></thead><tbody>
+<tr><td>TCP · 6 项</td><td>模拟 PCS 双向实测、BAU 电量和电流、电表正负数模型</td><td>6 项值一致</td><td>6 项值一致</td></tr>
+<tr><td>TCP · 2 项</td><td>非法地址异常码 02、模拟端保持静默 320 ms</td><td>返回非法地址<br>121 ms 超时</td><td>返回非法地址<br>121 ms 超时</td></tr>
+<tr><td>虚拟 RTU · 3 项</td><td>模拟电表 +12、−32 kW 和错误校验帧</td><td>正负值正确<br>拒绝错误 CRC</td><td>正负值正确<br>拒绝错误 CRC</td></tr>
+</tbody></table></div>
+<p class="minor">每个样本独立建连。模拟端核对读功能、地址、数量和从站号。测试程序按手册换算工程值，异常类型根据输出日志核对。电表的 TCP 样本只测数值映射，另用 PTY 伪终端测试 RTU 帧。两种环境都没有真实的 RS485 电气链路。</p>
+<h3>附加实验 · 请求取消后还会等多久？</h3>
+<figure><div class="timing" role="img" aria-label="请求上下文设置二十毫秒，传输超时设置一百二十毫秒，三次实际耗时一百二十二、一百二十和一百二十一毫秒。">
+<div><span>上下文期限</span><i style="width:15.38%;background:#ae6221"></i><b>20 ms</b></div>
+<div><span>TCP 超时</span><i style="width:92.31%;background:#657d91"></i><b>120 ms</b></div>
+<div><span>实测 01</span><i style="width:93.85%"></i><b>122 ms</b></div>
+<div><span>实测 02</span><i style="width:92.31%"></i><b>120 ms</b></div>
+<div><span>实测 03</span><i style="width:93.07%"></i><b>121 ms</b></div>
+</div><figcaption>图 2　仅测试 grid-x 选定版本。计时包含客户端初始化、连接、读取和关闭，按毫秒截断。三次均收到 I/O 超时。样本用于观察现象，不给出尾延迟承诺。</figcaption></figure>
+<p><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/grid-x/modbus/blob/8a6c959be366/tcpclient.go#L212-L286">TCP 发送和读取路径</a> 设置底层连接截止时间。实验中 20 ms 的 context 到期未让已在等待的读操作同时返回。采集调度应显式设置传输超时，记录排队与完成时刻，丢弃过期结果。RTU 超时要另测，不能套用 TCP 耗时。</p>
+<div class="hint"><b>选择建议</b>　先试用 EdgeX 锁定的 <a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/grid-x/modbus/tree/8a6c959be366">grid-x/modbus · 8a6c959be366</a>，用 <a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/simonvetter/modbus/blob/v1.6.4/client.go#L405-L426">simonvetter/modbus · v1.6.4</a> 做对照。两者在本实验中的正确性相当。优先顺序来自接入架构的参考价值，不能据此判定性能高低。</div>
+<p class="source">测试程序已交叉编译为 Linux ARM64 静态可执行文件，未在 FCU2601 上运行。未测试实机写入、长期运行、共享总线负载和掉电恢复。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/go.mod#L1-L12">EdgeX 所锁定的库版本</a></p>
+<p class="noPrint"><a class="download" download="aether-read-lab.zip" href="data:application/zip;base64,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">下载复现实验包 ↓</a>　<small>含源码、依赖锁定文件、说明和日志，无可执行文件。</small></p>
+<details><summary>查看本次实验的原始输出</summary><pre>go1.26.1 darwin arm64
+grid-x PTY 12 OK
+grid-x PTY -32 OK
+grid-x PTY bad CRC: modbus: response crc &#x27;6886&#x27; does not match expected &#x27;7142&#x27;
+grid-x       PCS +          FC03  6039  36  OK
+grid-x       PCS -          FC03  6039  -18  OK
+grid-x       BAU SOC        FC04  0011  72.4  OK
+grid-x       BAU current    FC04  000D  30  OK
+grid-x       PCC model +    FC03  016A  12  OK
+grid-x       PCC model -    FC03  016A  -32  OK
+grid-x       exception      context20ms=false  0 ms  modbus: exception &#x27;2&#x27; (illegal data address), function &#x27;3&#x27;
+grid-x       delayed        context20ms=false  121 ms  read tcp 127.0.0.1:61833-&gt;127.0.0.1:61832: i/o timeout
+simonvetter PTY 12 OK
+simonvetter PTY -32 OK
+simonvetter PTY bad CRC: bad crc
+simonvetter  PCS +          FC03  6039  36  OK
+simonvetter  PCS -          FC03  6039  -18  OK
+simonvetter  BAU SOC        FC04  0011  72.4  OK
+simonvetter  BAU current    FC04  000D  30  OK
+simonvetter  PCC model +    FC03  016A  12  OK
+simonvetter  PCC model -    FC03  016A  -32  OK
+simonvetter  exception      context20ms=false  0 ms  illegal data address
+simonvetter  delayed        context20ms=false  121 ms  request timed out
+grid-x       delayed        context20ms=true  122 ms  read tcp 127.0.0.1:61853-&gt;127.0.0.1:61852: i/o timeout
+grid-x       delayed        context20ms=true  120 ms  read tcp 127.0.0.1:61855-&gt;127.0.0.1:61854: i/o timeout
+grid-x       delayed        context20ms=true  121 ms  read tcp 127.0.0.1:61858-&gt;127.0.0.1:61857: i/o timeout
+</pre><p class="minor">在支持伪终端的 macOS 环境解压后，进入 aether-read-lab 并运行 <code>go run .</code>。首次需要下载依赖，端口与耗时随运行改变。</p></details>
+</section>
+<section id="choice" data-name="选型与工作量">
+<div class="k">07　/　BUILD OR ADOPT <small>替代方案与切换条件</small></div>
+<h2>何时值得引入一整套框架？</h2>
+<p class="lead">首期先解决两站同类储能柜的闭环控制。如果今后的主要工作变成频繁接入异构设备，或为多个储能单元分配功率，就应重新比较下列方案。</p>
+<div class="tbl"><table><thead><tr><th>候选路线</th><th>可以省掉的工作</th><th>保留的成本与复评条件</th></tr></thead><tbody>
+<tr><td>Go 自研运行时<br><b>首选验证</b></td><td>通信库封装 Modbus 帧。两个站点共享模板、策略算法和回放用例，设备参数按站点配置。</td><td>自行负责轮询、数据质量、总线隔离、状态机、升级回退。若每个新型号都要改核心策略，先检查抽象是否合理。</td></tr>
+<tr><td>OpenEMS Edge<br>控制框架</td><td>Java / OSGi 环境可复用组件、通道、控制器调度和多机功率分配机制。</td><td>须验证鸿博设备适配、现场保护逻辑与平台接口。多机协同成为主需求且团队具备 Java 运维能力时，用同一批回放数据比较。</td></tr>
+<tr><td>EdgeX Foundry<br>接入平台</td><td>提供设备服务、元数据管理、命令接口和数据导出。适合多个团队共享设备接入能力。</td><td>4.0 默认使用 PostgreSQL。需运维相关服务、数据库和消息链路。多类设备要由独立团队发布驱动时，先并行对照只读采集。</td></tr>
+<tr><td>EMQX Neuron<br>工业网关</td><td>现成插件与点表管理可减少多协议接入界面的开发。适合先验证非控制类数据汇集。</td><td>核实插件、点数、离线授权与转发质量。若采购网关，关键控制点继续由唯一主站负责，避免两个进程争用串口。</td></tr>
+</tbody></table></div>
+<h3>预估新增厂商工作量，先判断差异落在哪一层</h3>
+<ol class="line">
+<li><i>A</i><div><b>改模板。</b>同协议、同语义，只有地址、倍率、字序变化。交付物为版本化点表、正反向报文样例和现场比对记录。第二台同型号设备主要增加绑定、核相和验收。</div></li>
+<li><i>B</i><div><b>写适配器。</b>仍用 Modbus，但 BMS 从整柜汇总变成分簇数据，或 PCS 要求新的模式切换顺序。追加聚合算法、状态转换、错误恢复与固件兼容测试。</div></li>
+<li><i>C</i><div><b>开发新协议。</b>如充电桩私有长连接。先判断能否通过运营平台接口取数，再估会话、解码、断线续接、模拟器、对账和厂家联调。</div></li>
+<li><i>+</i><div><b>涉及控制则另计。</b>无论属于哪类，新增写动作都要单列权限、互锁、超时、回读、台架和现场验收。把一次性研发与每台设备的部署工时分开，不能按点数直接报价。</div></li>
+</ol>
+<div class="hint"><b>硬件判断</b>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://www.forlinx.com/product/172.html">FCU2601</a> 基础版 4 路 RS485，扩展版 11 路。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/general/PlatformRequirements/">EdgeX 支持 ARM64</a>。其 <a class="ref" target="_blank" rel="noopener noreferrer" href="https://lfedge.org/wp-content/uploads/sites/24/2025/06/EdgeX-Performance-Report_Odesa.pdf#page=7">Odesa 性能报告第 7 页</a> 在 Intel Atom x6425RE 上测得精简和典型 Docker 部署峰值内存约 71 和 206 MB。该数据只作对照，无法推导鸿博串口排队和闭环时延。</div>
+<p class="source">版本及分发核查　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/README.md#L78-L93">OpenEMS Edge / Backend 为 EPL-2.0，UI 为 AGPL-3.0</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://www.edgexfoundry.org/software/releases/">EdgeX 4.0 数据库变更</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/emqx/neuron">Neuron 开源核心与部分插件为 LGPL-3.0</a>。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.emqx.com/en/emqx-neuron/latest/installation/license.html">EMQX Neuron 产品免费许可</a> 含 100 个数据标签，功能受限。两种分发应分别核价。<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/grid-x/modbus/blob/8a6c959be366/LICENSE">grid-x · BSD-3-Clause</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/simonvetter/modbus/blob/v1.6.4/LICENSE.txt">simonvetter · MIT</a>。交付前按实际组件、版本和分发方式逐项复核。</p>
+</section>
+<section id="pilot" data-name="样机验证与验收">
+<div class="k">08　/　PILOT PLAN <small>可执行的验证清单</small></div>
+<h2>一台样机，按什么顺序验证？</h2>
+<p class="lead">先证明读数可信，再让算法在旁路计算。只有双方确认现场边界和设备反馈后，才在授权台架验证控制。下列周期是试验起点，最终指标需要客户签认。</p>
+<div class="steps"><div>只读采集<small>比对设备面板</small></div><div>旁路计算<small>只记目标</small></div><div>受控台架<small>验证回读</small></div><div>试点复盘<small>批准或回退</small></div></div>
+<h3>每个阶段都要留下可复查的证据</h3>
+<div class="tbl"><table><thead><tr><th>阶段与牵头人</th><th>准备与试验</th><th>放行依据</th></tr></thead><tbody>
+<tr><td>01　客户与厂商<br>确认现场</td><td>提供单线图、CT/PT、表位、主站归属、实机型号与固件、拓扑、读写白名单、保护矩阵和恢复责任人。</td><td>形成按站点签认的设备清册。未明确的地址、功率方向和动作保留为待核项，不开放相应控制。</td></tr>
+<tr><td>02　边缘开发<br>只读验证</td><td>FCU2601 给并网点表独立串口，约 200 ms 轮询。两库用同一接线和报文集分别运行，记录慢从站、丢帧、重连与延迟回包。</td><td>面板、原始字和工程值逐点一致。按端口统计成功率、排队时长、超时与快照年龄。过期样本不得更新为有效。</td></tr>
+<tr><td>03　策略开发<br>旁路回放</td><td>常规计算从 1 s 周期试起。运行第 3 节六个场景，追加负荷突降、许可反转、时钟跳变、手动租约到期和冲突配置。</td><td>固定快照与配置版本可复算同一目标，能解释每项限幅。快照失效、保护闭锁不得放行普通写请求。实机旁路写入次数为零。</td></tr>
+<tr><td>04　厂商与测试<br>授权台架</td><td>由现场负责人批准工况。验证许可在写前变化、应答丢失、回读不符、设备重启。保护动作先用模拟信号验证。</td><td>协议应答、设定回读、实际功率分别取证。结果未知先对账，禁止盲重发。现场开关合闸不纳入 EMS 控制。</td></tr>
+<tr><td>05　平台与运维<br>故障恢复</td><td>建议做 72 小时连续试验，穿插 4G 断连、重复消息、配置回退、进程重启与本地存储逼近上限。若纳入 APP，验证无公网的独立本地链路。</td><td>无重复执行、无过期指令补发。平台保留期望与生效版本。恢复后可核对事件缺口、去重结果和操作人。断网不影响有效的本地运行。</td></tr>
+</tbody></table></div>
+<h3>单独量一次从负荷突降到设备降功率的时间</h3>
+<p>使用同一时间基准记录负荷变化、首个有效表值、重新计算、设备应答、实测进入约定范围五个时刻。按正常与故障工况分别列样本数、P95、P99、最大值及未达标次数。丢失反馈的样本单独记为未确认，纳入未达标统计。</p>
+<div class="hint warn"><b>200 ms 只表示期望读表间隔。</b>表计刷新、串口排队和 PCS 响应都会累加。关键变化应触发快速复核。客户须确认瞬态外送幅值、持续时间、数据过期阈值和失联处置。若达不到要求，先停在只读阶段，复核表计、拓扑及独立保护能力。</div>
+<p class="source">项目参照　客户版 V1.21 第 5–8、10.1、12 节。72 小时为本报告建议的样机观察窗口。实际保护逻辑、试验权限和验收值以双方批准的试验文件为准。</p>
+</section>
+<section id="evidence" data-name="资料索引与边界">
+<div class="k">09　/　EVIDENCE <small>版本、出处与待确认事项</small></div>
+<h2>评审时，哪些依据可以直接复查？</h2>
+<p class="lead">硬件能做什么看设备手册，现场允许做什么看签认的策略与权限，程序实际做了什么看快照、指令和回读。三类证据要能对应到同一站点和同一版本。</p>
+<h3>项目原件 · 按 PDF 文件页序定位</h3>
+<div class="tbl"><table><thead><tr><th>来源</th><th>本地文件与定位</th></tr></thead><tbody>
+<tr><td>设计基线</td><td><a class="ref" target="_blank" rel="noopener noreferrer" href="Aether_EMS_%E6%B1%9F%E8%8B%8F%E9%B8%BF%E5%8D%9A_%E5%82%A8%E8%83%BD%E8%BD%AF%E4%BB%B6%E4%B8%8E%E7%AE%A1%E7%90%86%E5%B9%B3%E5%8F%B0%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88_%E5%AE%A2%E6%88%B7%E7%89%88.html">Aether_EMS_江苏鸿博_储能软件与管理平台技术方案_客户版.html</a><br>V1.21，第 4、5 节硬件与协议，第 6.2、7、8 节策略和执行，第 10.1、12 节平台与验收。</td></tr>
+<tr><td>客户场景</td><td><a class="ref" target="_blank" rel="noopener noreferrer" href="%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE%E5%8F%8A%E7%AD%96%E7%95%A5/%E8%BF%90%E8%A1%8C%E7%AD%96%E7%95%A5%E5%8F%8A%E4%BF%9D%E6%8A%A4%E7%AD%96%E7%95%A5.doc">通讯协议及策略/运行策略及保护策略.doc</a><br>并网运行、保护策略及文末补充。前文出现“EMS控制合闸”，文末明确现场手动。本报告按文末补充排除 EMS 合闸，需双方确认。</td></tr>
+<tr><td>防逆流与计量</td><td>通讯协议及策略/<a class="ref" target="_blank" rel="noopener noreferrer" href="%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE%E5%8F%8A%E7%AD%96%E7%95%A5/%E5%AE%89%E7%A7%91%E7%91%9E%20%E9%98%B2%E9%80%86%E6%B5%81%E8%A3%85%E7%BD%AE/201%20DTSD1352%E5%AF%BC%E8%BD%A8%E5%BC%8F%E5%A4%9A%E5%8A%9F%E8%83%BD%E7%94%B5%E8%83%BD%E8%A1%A8%E5%AE%89%E8%A3%85%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6%20V2.19.pdf#page=17">安科瑞 防逆流装置</a>、<a class="ref" target="_blank" rel="noopener noreferrer" href="%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE%E5%8F%8A%E7%AD%96%E7%95%A5/%E5%AE%89%E7%A7%91%E7%91%9E%20%E8%AE%A1%E9%87%8F%E8%A3%85%E7%BD%AE/201%20DTSD1352%E5%AF%BC%E8%BD%A8%E5%BC%8F%E5%A4%9A%E5%8A%9F%E8%83%BD%E7%94%B5%E8%83%BD%E8%A1%A8%E5%AE%89%E8%A3%85%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6%20V2.19.pdf">安科瑞 计量装置</a><br>同名《201 DTSD1352导轨式多功能电能表安装使用说明书 V2.19.pdf》。本报告取防逆流装置版本 §9.1，第 17、21 页。两个表位分开验收。</td></tr>
+<tr><td>储能变流器</td><td><a class="ref" target="_blank" rel="noopener noreferrer" href="%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE%E5%8F%8A%E7%AD%96%E7%95%A5/%E6%81%A9%E7%8E%96%20PCS/PCS-%E7%BD%91%E5%8F%A3%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE-V1.9%281%29.pdf#page=3">通讯协议及策略/恩玖 PCS/PCS-网口通讯协议-V1.9(1).pdf</a><br>第 3–5、9、19 页。对照修订记录、遥测、遥调和 §4.2 示例。</td></tr>
+<tr><td>电池管理系统</td><td><a class="ref" target="_blank" rel="noopener noreferrer" href="%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE%E5%8F%8A%E7%AD%96%E7%95%A5/%E8%A1%8C%E4%B8%80%20BMS/%E8%A1%8C%E4%B8%80%E5%82%A8%E8%83%BD%E7%B3%BB%E7%BB%9FModbus%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AEV2.0.pdf#page=7">通讯协议及策略/行一 BMS/行一储能系统Modbus通信协议V2.0.pdf</a><br>第 7–10、13–14 页，§3、§4.1–4.2。核对汇总数据、簇层级与倍率。</td></tr>
+<tr><td>后续厂商示例</td><td><a class="ref" target="_blank" rel="noopener noreferrer" href="%E8%A5%BF%E8%97%8F%E5%B0%8F%E5%9E%8B%E9%A3%8E%E5%85%89%E5%82%A8%E5%85%85%E9%A1%B9%E7%9B%AE%E9%80%9A%E8%AE%AF%E8%B5%84%E6%96%99/6.%E5%85%85%E7%94%B5%E6%A1%A9/%E6%B8%85%E8%BE%B0%E7%BB%BF%E8%83%BD_%E5%85%85%E7%94%B5%E6%A1%A9%E4%B8%8E%E8%BF%90%E8%90%A5%E5%B9%B3%E5%8F%B0%E4%BA%A4%E4%BA%92%E5%8D%8F%E8%AE%AE_1.6.pdf#page=4">西藏小型风光储充项目通讯资料/6.充电桩/清辰绿能_充电桩与运营平台交互协议_1.6.pdf</a><br>§1.2、§5–8。用于评估扩展方式，不代表首期项目地域或交付范围。</td></tr>
+</tbody></table></div>
+<h3>开源依据 · 可复查到版本与代码行</h3>
+<div class="pair"><div><h4>OpenEMS　2026.12.0</h4><p><a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/releases/tag/2026.12.0">发布记录</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.core/src/io/openems/edge/core/cycle/CycleWorker.java">调度周期</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.controller.ess.balancing/src/io/openems/edge/controller/ess/balancing/ControllerEssBalancingImpl.java">功率平衡</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.controller.ess.limittotaldischarge/src/io/openems/edge/controller/ess/limittotaldischarge/ControllerEssLimitTotalDischargeImpl.java">最低 SOC</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.ess.core/src/io/openems/edge/ess/core/power/EssPowerImpl.java">约束处理器</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/OpenEMS/openems/blob/2026.12.0/io.openems.edge.bridge.modbus/src/io/openems/edge/bridge/modbus/api/worker/ModbusWorker.java">Modbus 调度</a>。第 2 节按运行顺序附源码行号。</p></div><div><h4>EdgeX　v4.0.2</h4><p><a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/device/details/DeviceProfiles/">设备模板</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/internal/driver/driver.go">Modbus 驱动</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-sdk-go/blob/v4.0.2/internal/autoevent/executor.go">SDK 自动采集</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/edgexfoundry/device-modbus-go/blob/v4.0.2/go.mod#L1-L12">锁定依赖</a>　<a class="ref" target="_blank" rel="noopener noreferrer" href="https://docs.edgexfoundry.org/4.0.2/microservices/application/sdk/details/StoreAndForward/">补传说明</a>。第 6 节附两套库的独立实验源码及原始结果。</p></div></div>
+<div class="hint"><b>建议评审结论</b>　批准开展只读样机比对。客户提供真实型号、点表与授权边界后，以验证结果决定是否采用某个通信库。若拟引入完整框架，须用相同硬件、设备、负载和故障脚本再做对照。</div>
+<p class="source">本报告为独立技术研究稿，未调整客户技术方案、报价或交付承诺。正文、图示、试算和实验包可离线使用。外部链接需联网，项目原件链接依赖本地目录。单独发送本网页不会附带客户原件。实验数据为本地构造的样本。</p>
+</section>
+<footer>AETHER EMS　·　技术研究　/　2026.12.19　　 <a href="#verdict">回到开头 ↑</a></footer></main></div>
+<script>
+const $ = id => document.getElementById(id);
+const buttons = [...document.querySelectorAll('#presets button')];
+const req = $('req'), bat = $('bat');
+let scene = 0;
+function selectScene(index) {
+  scene = index;
+  buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+  req.value = scene===5 ? 44 : 60;
+  bat.value = scene===2 ? 0 : scene===1 ? 40 : 30;
+  req.disabled = scene>=3;
+  bat.disabled = [2,3,4].includes(scene);
+  render();
+}
+function render(){
+  const charge=scene===1, blocked=scene===3||scene===4;
+  const a=+req.value,b=+bat.value;
+  const net=charge ? -32-18 : 12+36;
+  const site=Math.max(0,charge ? -net-3 : net-4);
+  const value=Math.min(125,site,b,a);
+  $('rqname').textContent=scene===5?'本地自动目标':'人工请求';
+  $('rq').textContent=a+' kW';
+  $('bt').textContent=b+' kW';
+  $('condition').textContent=[
+    '并网点 +12 kW，储能 +36 kW。进口裕度 4 kW。',
+    '并网点 −32 kW，储能 −18 kW。光伏余电预留 3 kW。',
+    '并网点 +12 kW，储能 +36 kW。BMS 已明确禁止放电。',
+    '电表已超过允许的数据年龄。当前无法确认净负荷。',
+    '模拟消防二级告警。普通控制已被保护逻辑拦截。',
+    '4G 中断，现场采集和本地策略正常。并网点 +12 kW，储能 +36 kW。'
+  ][scene];
+  $('tag').textContent=buttons[scene].textContent+' · 普通调度目标';
+  $('result').classList.toggle('stop',blocked);
+  $('out').textContent=blocked?(scene===3?'不下发':'已闭锁'):value===0?'0 kW':(charge?'充电 ':'放电 ')+value+' kW';
+  $('bars').replaceChildren();
+  if (!blocked) {
+    const items=[[scene===5?'本地目标':'人工请求',a],['站点上限',site],['电池许可',b],['最终目标',value]];
+    for (const [label,v] of items) {
+      const bar=document.createElement('div');
+      bar.className='bar';
+      bar.innerHTML='<div>'+label+'</div><span><i style="width:'+v/125*100+'%"></i></span><b>'+v+' kW</b>';
+      $('bars').appendChild(bar);
+    }
+    const factors=items.slice(0,3).filter(x=>x[1]===value).map(x=>x[0]).join('、');
+    $('note').textContent='本轮取决于'+factors+'。';
+    $('why').textContent=(charge?'可充余电为 32 + 18 − 3 = 47 kW。':'可放功率为 12 + 36 − 4 = 44 kW。')+
+      '取 '+a+'、'+site+'、'+b+'、125 中的最小值，得到 '+value+' kW。'+
+      (scene===5?'外网恢复后补传记录，过期命令不执行。':value===0?'零目标仍需核对实际功率。':'目标值仍需设备回读验证。');
+  } else {
+    $('note').textContent=scene===3?'数据无效，不能用零代替缺失值。':'普通调度暂停，记录保护事件及反馈。';
+    $('why').textContent=scene===3?'拦截新的普通指令并不保证设备已经停机。现有出力按签认的失联方案处置，恢复前重验数据与许可。':'按现场签认的保护矩阵执行并验证处置结果。滑块不能覆盖闭锁，解除条件由现场负责人确认。';
+  }
+}
+buttons.forEach(btn=>btn.addEventListener('click',()=>selectScene(+btn.dataset.case)));
+[req,bat].forEach(el=>el.addEventListener('input',render));
+selectScene(0);
+const sections=[...document.querySelectorAll('section')],links=[...document.querySelectorAll('nav a')];
+function track(){
+  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+  $('progress').style.width=Math.min(100,Math.max(0,scrollY/max*100))+'%';
+  let current=0;
+  sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=112)current=i});
+  if(scrollY>=max-2)current=sections.length-1;
+  links.forEach((a,i)=>{if(i===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',track,{passive:true});
+addEventListener('resize',track);
+track();
+</script></body></html>
